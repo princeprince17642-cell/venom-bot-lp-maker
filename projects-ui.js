@@ -1,4 +1,4 @@
-/* projects-ui.js - "BUY NOW" project form, project list and project details (Landing Page + Tracking Generator).
+/* projects-ui.js - "BUY NOW" project form, project list and project details (Venom Landing Page Builder).
    Self-contained: injects its own styles and a full-screen overlay. Opened from the BUY NOW button. */
 (function () {
   'use strict';
@@ -149,7 +149,7 @@
   function ensureDom() {
     if (root) return;
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    root = document.createElement('div'); root.id = 'gdxp'; root.className = 'gp'; root.hidden = true;
+    root = document.createElement('div'); root.id = 'venom-projects-overlay'; root.className = 'gp'; root.hidden = true;
     root.innerHTML = '<div class="gp-top"><button type="button" class="gp-back" id="gpBack"><i>&#8249;</i>BACK</button><div class="gp-title" id="gpTitle"></div></div><div class="gp-body" id="gpBody"></div>';
     document.body.appendChild(root);
     body = $('gpBody'); titleEl = $('gpTitle');
@@ -216,7 +216,7 @@
     var tpl = edit ? p.templateKey : (args.templateKey || lastKey);
     verified = null; pendingLogo = null; removeLogo = false;
     if (logoObjUrl) { try { URL.revokeObjectURL(logoObjUrl); } catch (e) { /* ignore */ } logoObjUrl = ''; }
-    titleEl.textContent = edit ? 'EDIT LANDING PAGE' : 'BUY NOW: CREATE YOUR PAGE';
+    titleEl.textContent = edit ? 'EDIT LANDING PAGE' : 'CREATE YOUR LANDING PAGE';
 
     var tplHtml = TEMPLATES.map(function (t) {
       return '<button type="button" class="gp-tpl' + (t.key === tpl ? ' on' : '') + '" data-tpl="' + esc(t.key) + '"><b>' + esc(t.name) + '</b><span>' + esc(t.tagline) + '</span></button>';
@@ -484,7 +484,7 @@
     api('/api/services').then(function (d) {
       var n = d.landingPages.length;
       var h = tabs('services') +
-        '<button type="button" class="gp-item" id="gp-lp-tile"><span class="gp-ico">&#9636;</span><span style="flex:1"><b>Your Landing Pages</b><span>' + n + ' page' + (n === 1 ? '' : 's') + ' &middot; create, edit and track</span></span><i style="font-style:normal;font-size:22px;color:#7f8cab">&#8250;</i></button>';
+        '<button type="button" class="gp-item" id="gp-lp-tile"><span class="gp-ico">&#9636;</span><span style="flex:1"><b>My Landing Pages</b><span>' + n + ' page' + (n === 1 ? '' : 's') + ' &middot; create, edit and track</span></span><i style="font-style:normal;font-size:22px;color:#7f8cab">&#8250;</i></button>';
       if (d.otherServices.length) {
         h += '<div class="gp-h" style="margin:18px 0 8px">OTHER SERVICES</div>' + d.otherServices.map(function (o) {
           return '<div class="gp-card"><div style="display:flex;justify-content:space-between;gap:10px"><div><b>' + esc(o.name) + '</b><div class="gp-sub" style="margin:2px 0 0">Order ' + esc(o.orderCode) + ' &middot; ' + esc(dateOnly(o.createdAt)) + '</div></div><span class="gp-chip2">' + esc(String(o.status).toUpperCase()) + '</span></div></div>';
@@ -503,7 +503,7 @@
     }).join('') + '</div>';
   }
 
-  // Your Landing Pages: totals + searchable list. Each entry: name, channel, design, status, Edit, Analytics.
+  // My Landing Pages: totals + searchable list. Each entry: name, channel, design, status, Edit, Analytics.
   function renderPages() {
     titleEl.textContent = 'YOUR LANDING PAGES';
     body.innerHTML = '<div class="gp-empty">Loading...</div>';
@@ -736,7 +736,7 @@
   var navTries = 0;
   // Adds "Your Services" next to the existing bottom navigation (clones the Orders item so the style matches).
   function injectNav() {
-    if (document.querySelector('[data-gdx-services]') || navTries++ > 20) return;
+    if (document.querySelector('[data-venom-services]') || navTries++ > 20) return;
     var all = document.body.querySelectorAll('*'), item = null, i, el, n, par;
     for (i = 0; i < all.length && !item; i++) {
       el = all[i];
@@ -748,7 +748,7 @@
     }
     if (!item) return;
     var c = item.cloneNode(true);
-    c.setAttribute('data-gdx-services', '1');
+    c.setAttribute('data-venom-services', '1');
     [c].concat([].slice.call(c.querySelectorAll('*'))).forEach(function (x) {
       x.removeAttribute('onclick'); x.removeAttribute('id'); x.removeAttribute('href');
       [].slice.call(x.attributes).forEach(function (at) { if (/^data-(?!gdx)/.test(at.name)) x.removeAttribute(at.name); });
@@ -769,5 +769,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startInject); else startInject();
 
-  window.GDXProjects = { open: open, openList: openList, openServices: openList, openOrders: openOrders };
+  window.VenomProjects = { open: open, openList: openList, openServices: openList, openOrders: openOrders };
 })()

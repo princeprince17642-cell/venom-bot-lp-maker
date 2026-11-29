@@ -1044,7 +1044,7 @@ function mount(app, ctx) {
         }
         const botIdFromToken = v.botToken.split(':')[0];
         if (ctx.mainBotId && String(ctx.mainBotId) === botIdFromToken) {
-            bad('botToken', 'This is the GDX admin bot. Every project must use its own separate bot from @BotFather.');
+            bad('botToken', 'This is the Venom Landing Page Bot main bot. Every project must use its own separate bot from @BotFather.');
         }
         // Real duplicate protection stays: one bot = one page (a Telegram bot has ONE webhook). The message now says WHO holds it.
         const holder = await store.botHolder(botIdFromToken);
@@ -1120,7 +1120,7 @@ function mount(app, ctx) {
     }));
 
     // ----- Your Services: everything this user owns, read from PostgreSQL on every call -----
-    const orderCode = (id) => 'GDX-' + String(id).padStart(6, '0');
+    const orderCode = (id) => 'VLP-' + String(id).padStart(6, '0');
     app.get('/api/services', auth, handle(async (req, res) => {
         needReady();
         const rows = await store.listOwned(req.tgUser.id);
@@ -1313,7 +1313,7 @@ function mount(app, ctx) {
     app.get('/api/projects/:id/html', auth, handle(async (req, res) => {
         needReady();
         const p = await owned(req);
-        res.set('Content-Disposition', `attachment; filename="gdx-landing-${p.public_id}.html"`);
+        res.set('Content-Disposition', `attachment; filename="venom-landing-${p.public_id}.html"`);
         res.type('html').send(renderProjectPage(p, { apiBase: pageBase, turnstileSiteKey: turnstileReady ? turnstile.siteKey : '' }));
     }));
 

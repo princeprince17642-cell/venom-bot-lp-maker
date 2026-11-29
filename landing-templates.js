@@ -67,7 +67,7 @@ svg{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
 
 // Extra CSS used only by the live (published) page: spinner, hint, toast. Never affects the look of the design.
 const LIVE_CSS = `
-.btn .spin{display:none;width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:gdxrot .7s linear infinite}
+.btn .spin{display:none;width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:venomrot .7s linear infinite}
 .btn.busy .spin{display:inline-block}
 .btn.busy .ic{display:none}
 .btn[disabled]{opacity:.65;cursor:progress}
@@ -77,7 +77,7 @@ const LIVE_CSS = `
 .ts{margin:16px auto 0;display:flex;justify-content:center}
 .toast{position:fixed;left:50%;bottom:28px;z-index:9;max-width:90%;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:13px 18px;border-radius:14px;background:#1f2937;color:#fff;border:1px solid rgba(248,113,113,.6);font:400 14px/1.4 system-ui,sans-serif;text-align:center;transition:.25s}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-@keyframes gdxrot{to{transform:rotate(360deg)}}
+@keyframes venomrot{to{transform:rotate(360deg)}}
 `;
 
 const RESP_CSS = `
@@ -211,7 +211,7 @@ function renderLandingTemplate(key, input, opts) {
   ${joinBtn}
   <div class="divider"></div>
   <div class="feats">${feats}</div>
-  <div class="foot">${esc(d.name)} &middot; POWERED BY GDX</div>
+  <div class="foot">${esc(d.name)} &middot; POWERED BY VENOM LANDING PAGE BOT</div>
 </main>`;
 
     return `<!DOCTYPE html>

@@ -100,19 +100,6 @@ async function ensureUser(db, tgUser) {
     return result.rows[0];
 }
 
-const getClients = () => {
-    if (!fs.existsSync(CLIENTS_FILE)) return [];
-    try {
-        return JSON.parse(fs.readFileSync(CLIENTS_FILE, 'utf8'));
-    } catch (e) {
-        return [];
-    }
-};
-
-const saveClients = (clients) => {
-    fs.writeFileSync(CLIENTS_FILE, JSON.stringify(clients, null, 2));
-};
-
 // ---------- Telegram authentication ----------
 
 // Validates Telegram Web App initData using the bot token (HMAC-SHA256).
@@ -163,7 +150,7 @@ function requireTelegramAuth(req, res, next) {
 // ---------- Helpers ----------
 
 function orderCode(id) {
-    return 'GDX-' + String(id).padStart(6, '0');
+    return 'VLP-' + String(id).padStart(6, '0');
 }
 
 function parseId(value) {
@@ -171,33 +158,8 @@ function parseId(value) {
     return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
 
-// Wildcard Subdomain Handler
-app.use((req, res, next) => {
-    const host = req.headers.host || '';
-    const parts = host.split('.');
-
-    if (parts.length > 2 && !host.includes('railway.app') && !host.includes('localhost')) {
-        const slug = parts[0];
-        const clients = getClients();
-        const client = clients.find(c => c.slug === slug);
-
-        if (client && req.path === '/') {
-            return res.send(getLandingPageHTML(client));
-        }
-    }
-    next();
-});
-
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'index.html'));
-});
-
-// Official GDX logo (file "logo.png" in the repository root)
-app.get('/logo.png', (req, res) => {
-    const file = path.join(__dirname, 'logo.png');
-    if (!fs.existsSync(file)) return res.status(404).end();
-    res.set('Cache-Control', 'public, max-age=86400');
-    res.sendFile(file);
 });
 
 // ---------- Landing page designs ----------
@@ -384,7 +346,7 @@ app.get('/api/orders/:id', requireTelegramAuth, async (req, res) => {
 // ---------- Client bot /start webhook ----------
 // Keep this route public: Telegram calls it directly. Log every update so webhook
 // delivery can be diagnosed from Railway Deploy Logs without exposing bot tokens.
-app.get('/health', (_req, res) => res.status(200).json({ ok: true, service: 'gdx-client-bot' }));
+app.get('/health', (_req, res) => res.status(200).json({ ok: true, service: 'venom-landing-page-bot' }));
 
 app.post('/api/client-bot-webhook', async (req, res) => {
     const update = req.body || {};
@@ -405,7 +367,7 @@ app.post('/api/client-bot-webhook', async (req, res) => {
             }
             const payload = {
                 chat_id: message.chat.id,
-                text: 'Welcome to your GDX Client Dashboard. Open your private landing-page workspace below.',
+                text: 'Welcome to Venom Landing Page Bot. Open your landing-page workspace below.',
                 reply_markup: { inline_keyboard: [[{ text: 'Open Dashboard', web_app: { url: PUBLIC_BASE_URL } }]] }
             };
             const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {

@@ -1,24 +1,24 @@
-# GDX Client Landing Bot
+# Venom Landing Page Bot
 
-This is a client-facing copy derived from the supplied `LP-ADMIN-BOT-GOKU001` project. It keeps the existing landing-page template renderer, project creation/management UI, Telegram join-request tracking, Meta CAPI integration, campaign attribution, client-owned project analytics, Orders view and Account transaction history.
+Client-facing Telegram Mini App for selecting landing-page templates, creating tracked Telegram landing pages, and viewing orders.
 
-## Dashboard sections
-- Home
-- Landing Page
-- Orders
-- Account (Telegram profile + Transaction History only)
+## Dashboard
+- Landing Page: preview templates, select a design, use BUY NOW to open the landing-page creation form, and manage existing pages.
+- Orders: view orders associated with created landing pages.
 
-Wallet balance, deposits, deposit history, gift codes, customer support, wallet statistics, admin gift-code tools, admin order creation/refunds, legacy file-based client creation, and the old raw Meta webhook were removed from this client build.
+The Home and Account sections have been removed from the client dashboard. The interface is branded independently as Venom Landing Page Bot.
+
+## Important payment note
+The supplied project does not contain a payment gateway or checkout integration. In the current implementation, BUY NOW opens the page-creation form; it does not charge the user. The existing project engine records a landing-page order at amount 0 with completed status when a page is created. Do not advertise paid checkout until a payment provider, pricing rules, and verified payment callback flow are implemented.
 
 ## Environment variables
-Copy `.env.example` to your Railway Variables manually. Required: `BOT_TOKEN`, `DATABASE_URL`, `PUBLIC_BASE_URL`, `TOKEN_ENCRYPTION_KEY`. The main bot token is read from `BOT_TOKEN`; each landing-page project still uses its own Telegram bot token, stored encrypted by the existing project engine.
+Required: `BOT_TOKEN`, `DATABASE_URL`, `PUBLIC_BASE_URL`, `TOKEN_ENCRYPTION_KEY`. The main bot token is read from `BOT_TOKEN`; each landing-page project uses its own Telegram bot token, stored encrypted.
 
-## Important deployment notes
-1. Deploy this as a **new Railway service with a separate, empty PostgreSQL database**. Do not point it at the existing production database.
-2. Set `PUBLIC_BASE_URL` to the new service's HTTPS domain. The bot webhook is registered to `/api/client-bot-webhook`.
-3. Set the Telegram bot's Menu Button / Web App URL to `PUBLIC_BASE_URL` in BotFather if you want the dashboard to open directly from the bot menu. `/start` also replies with an Open Dashboard button.
-4. `TOKEN_ENCRYPTION_KEY` must be a stable 32-byte hex key. Back it up securely; changing it makes previously encrypted project bot/CAPI tokens unreadable.
-5. The project engine creates its own project/tracking tables on startup. Test with a test Telegram channel and Meta Test Events before accepting real client traffic.
+## Deployment notes
+1. Deploy as a separate Railway service with a separate PostgreSQL database.
+2. Set `PUBLIC_BASE_URL` to the new service's HTTPS domain. The webhook is registered at `/api/client-bot-webhook`.
+3. Keep `TOKEN_ENCRYPTION_KEY` stable and backed up. Changing it makes previously encrypted project tokens unreadable.
+4. Test with a test Telegram channel and Meta Test Events before accepting real client traffic.
 
-## Scope and verification
-This is a source-code trim, not a claim of live integration verification. Real PostgreSQL, Telegram webhooks, invite-link approval, Meta CAPI and browser flows must be tested on the new staging service before clients use it. The supplied ZIP did not include the referenced `tests/` or `scripts/` directories, so no test suite is claimed as passed.
+## Verification scope
+Source-level syntax and UI wiring checks should be run before deployment. Live Telegram, PostgreSQL, channel webhook, and Meta CAPI integrations require staging credentials and cannot be verified from this ZIP alone.

@@ -1,7 +1,7 @@
 {
-  "name": "gdx-client-landing-bot",
+  "name": "venom-landing-page-bot",
   "version": "1.0.0",
-  "description": "Client-facing Telegram Mini App for GDX landing pages, tracking, orders and transactions",
+  "description": "Venom Landing Page Bot — client landing-page builder and orders",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
