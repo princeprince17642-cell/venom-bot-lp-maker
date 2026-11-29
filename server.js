@@ -382,25 +382,49 @@ app.get('/api/orders/:id', requireTelegramAuth, async (req, res) => {
 });
 
 // ---------- Client bot /start webhook ----------
+// Keep this route public: Telegram calls it directly. Log every update so webhook
+// delivery can be diagnosed from Railway Deploy Logs without exposing bot tokens.
+app.get('/health', (_req, res) => res.status(200).json({ ok: true, service: 'gdx-client-bot' }));
+
 app.post('/api/client-bot-webhook', async (req, res) => {
+    const update = req.body || {};
+    const message = update.message || update.edited_message || null;
+    const updateType = message ? 'message' : Object.keys(update)[0] || 'unknown';
+    console.log('[telegram-webhook] received', JSON.stringify({
+        update_id: update.update_id ?? null,
+        update_type: updateType,
+        has_text: !!(message && typeof message.text === 'string'),
+        command: message && typeof message.text === 'string' ? message.text.trim().split(/\s+/)[0].slice(0, 32) : null
+    }));
+
     try {
-        const update = req.body || {};
-        const message = update.message;
-        if (message && typeof message.text === 'string' && message.text.startsWith('/start')) {
+        if (message && typeof message.text === 'string' && /^\/start(?:\s|$)/.test(message.text.trim())) {
+            if (!message.chat || !message.chat.id) {
+                console.error('[telegram-webhook] /start update has no chat id');
+                return res.status(200).json({ ok: true });
+            }
             const payload = {
                 chat_id: message.chat.id,
                 text: 'Welcome to your GDX Client Dashboard. Open your private landing-page workspace below.',
                 reply_markup: { inline_keyboard: [[{ text: 'Open Dashboard', web_app: { url: PUBLIC_BASE_URL } }]] }
             };
             const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
             });
-            if (!response.ok) console.error('Telegram /start response:', response.status);
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || result.ok !== true) {
+                console.error('[telegram-webhook] sendMessage failed', JSON.stringify({ status: response.status, description: result.description || 'Telegram returned an unsuccessful response' }));
+            } else {
+                console.log('[telegram-webhook] /start reply sent successfully');
+            }
         }
-        res.json({ ok: true });
+        return res.status(200).json({ ok: true });
     } catch (err) {
-        console.error('Client bot webhook error:', err.message);
-        res.status(500).json({ ok: false });
+        console.error('[telegram-webhook] handler error:', err && err.message ? err.message : String(err));
+        // Return 200 after logging to avoid Telegram retry storms for a permanent sendMessage error.
+        return res.status(200).json({ ok: true });
     }
 });
 
@@ -419,14 +443,33 @@ app.listen(PORT, async () => {
 
     await initDatabase();
     await projects.init();
-    // Auto set webhook on startup
+    // Register and verify the main client-bot webhook on every deployment.
     try {
         const webhookUrl = `${PUBLIC_BASE_URL}/api/client-bot-webhook`;
-        const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setWebhook?url=${encodeURIComponent(webhookUrl)}`);
-        const result = await response.json();
-        console.log("Webhook URL we tried:", webhookUrl);
-        console.log("Telegram says:", JSON.stringify(result));
+        const setResponse = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setWebhook`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: webhookUrl, allowed_updates: ['message'], drop_pending_updates: false })
+        });
+        const setResult = await setResponse.json().catch(() => ({}));
+        console.log('[telegram-webhook] setWebhook result:', JSON.stringify({ http_status: setResponse.status, ...setResult }));
+        console.log('[telegram-webhook] expected URL:', webhookUrl);
+
+        const infoResponse = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getWebhookInfo`);
+        const infoResult = await infoResponse.json().catch(() => ({}));
+        if (infoResult.ok && infoResult.result) {
+            const info = infoResult.result;
+            console.log('[telegram-webhook] verified info:', JSON.stringify({
+                url: info.url,
+                expected_url_matches: info.url === webhookUrl,
+                pending_update_count: info.pending_update_count,
+                last_error_date: info.last_error_date || null,
+                last_error_message: info.last_error_message || null
+            }));
+        } else {
+            console.error('[telegram-webhook] getWebhookInfo failed:', JSON.stringify(infoResult));
+        }
     } catch (e) {
-        console.error("Auto webhook setup error:", e);
+        console.error('[telegram-webhook] startup registration error:', e && e.message ? e.message : String(e));
     }
 });
