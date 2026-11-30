@@ -39,12 +39,11 @@ async function initProjectSchema(pool) {
     await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS content JSONB NOT NULL DEFAULT '{}'::jsonb`);
     // One bot = one project (a Telegram bot can have only one webhook)
     await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS ux_projects_bot ON projects (bot_id)`);
-    // One page per (owner, channel). Opt-out for several pages on one channel with DIFFERENT bots: ALLOW_MULTI_PAGE_PER_CHANNEL=1.
-    // (The bot rule above is never relaxed: a Telegram bot has only one webhook.) Wrapped so a failure can never stop startup.
-    try {
-        if (process.env.ALLOW_MULTI_PAGE_PER_CHANNEL === '1') await pool.query(`DROP INDEX IF EXISTS ux_projects_owner_channel`);
-        else await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS ux_projects_owner_channel ON projects (owner_telegram_id, channel_id)`);
-    } catch (e) { console.error('Schema step skipped (ux_projects_owner_channel):', e.message); }
+    // Multiple landing pages may share an owner's Telegram channel.
+    // Keep a non-unique lookup index for channel queries, then remove the legacy
+    // uniqueness rule. The separate unique bot_id index above remains enforced.
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_projects_owner_channel ON projects (owner_telegram_id, channel_id)`);
+    await pool.query(`DROP INDEX IF EXISTS ux_projects_owner_channel`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_projects_owner ON projects (owner_telegram_id)`);
 
     // A visitor = one browser session. Attribution is saved at the FIRST visit and never overwritten.

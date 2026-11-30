@@ -4,7 +4,7 @@
 // Strict rules implemented here:
 //  * Subscribe is sent ONLY for a Join Request that arrives through a unique invite link created by
 //    OUR landing page. Any other join request (external/manual link, search...) is never sent to Meta.
-//  * One bot = one project. Each project uses its OWN bot token, Pixel and channel (entered by the owner).
+//  * One bot = one project. Multiple different bots/projects may point to the same Telegram channel.
 //  * Tokens are AES-256-GCM encrypted at rest and are never logged or returned to the browser.
 //  * A user can only read/change their own projects.
 
@@ -22,7 +22,6 @@ const LINK_TTL_MIN = 30;           // invite links expire after 30 minutes
 // A JOIN NOW click only counts as "clicked but left" after this many minutes with no Join Request (link lifetime + 30 min grace
 // for a slow Telegram webhook). Clicks younger than this are "still pending", never "left". Override: JOIN_ATTRIBUTION_WINDOW_MIN.
 const LEFT_WINDOW_MIN = Math.max(LINK_TTL_MIN + 1, Math.min(1440, parseInt(process.env.JOIN_ATTRIBUTION_WINDOW_MIN, 10) || (LINK_TTL_MIN + 30)));
-const MULTI_PAGE_PER_CHANNEL = process.env.ALLOW_MULTI_PAGE_PER_CHANNEL === '1';
 const LOGO_MAX_BYTES = 1024 * 1024;   // uploaded channel logo: 1 MB, PNG / JPEG / WebP only
 const MAX_PROJECTS_PER_USER = 20;
 const MIN_VISIT_AGE_MS = 1000;     // a real person needs at least ~1s on the page
@@ -432,9 +431,6 @@ function createPgStore(getPool) {
             return one(`SELECT public_id, owner_telegram_id, channel_name, page_name FROM projects WHERE bot_id = $1`, [botId]);
         },
         async botTaken(botId) { return !!(await this.botHolder(botId)); },
-        async channelHolder(ownerId, channelId) {
-            return one(`SELECT public_id, bot_username, channel_name, page_name FROM projects WHERE owner_telegram_id = $1 AND channel_id = $2`, [ownerId, channelId]);
-        },
         async saveLogo(projectId, mime, data) {
             await q(`INSERT INTO project_logos (project_id, mime, data, size, updated_at) VALUES ($1,$2,$3,$4,NOW())
                      ON CONFLICT (project_id) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data, size = EXCLUDED.size, updated_at = NOW()`,
@@ -977,7 +973,7 @@ function mount(app, ctx) {
         const visitor = await store.getVisitorById(link.visitor_id);
         const attribution = visitor ? snapshotAttribution(visitor) : {};
         const chatId = String(jr.chat.id);
-        const eventId = `join_${chatId}_${userId}`;
+        const eventId = `join_${project.public_id}_${chatId}_${userId}`;
 
         // 1) SAVE FIRST (the database is the source of truth)
         const row = await store.insertJoinEvent({
@@ -986,7 +982,7 @@ function mount(app, ctx) {
             sourceUrl: visitor ? (visitor.source_url || '') : '', visitorSession: visitor ? visitor.session_id : '',
             eventTime: Number(jr.date) || Math.floor(Date.now() / 1000)
         });
-        if (!row) { logJson('join_duplicate', { project: project.public_id }); return; }   // duplicate webhook / retry: one Subscribe per user per channel
+        if (!row) { logJson('join_duplicate', { project: project.public_id }); return; }   // duplicate webhook/retry: one Subscribe per user per project and channel
         await store.bump(project.id, 'join_requests');
 
         // 2) ONLY NOW tell Meta - and only for traffic that really came from a Meta ad. A real Join Request from a direct /
@@ -1054,11 +1050,8 @@ function mount(app, ctx) {
                 ? `This bot is already connected to your landing page "${holder.page_name || holder.channel_name}". Use a different bot, or delete that page first.`
                 : 'This bot is already connected to another project. Use your own separate bot from @BotFather.', 'botToken', 409, 'bot_in_use');
         }
-        // A DIFFERENT bot on a channel you already use is a separate rule (index ux_projects_owner_channel). It used to be reported as a bot problem.
-        if (!MULTI_PAGE_PER_CHANNEL) {
-            const ch = await store.channelHolder(ownerId, v.channelId);
-            if (ch) throw new UserError(`You already have a landing page for this channel ("${ch.page_name || ch.channel_name}", bot @${ch.bot_username}). Edit that page, or ask the server owner to set ALLOW_MULTI_PAGE_PER_CHANNEL=1 to allow several pages per channel.`, 'channelId', 409, 'channel_in_use');
-        }
+        // Channel reuse is allowed. A different bot is still mandatory for every project,
+        // and the database's unique ux_projects_bot index is the final concurrency-safe guard.
 
         const check = await integ.verifyBotAndChannel(v.botToken, v.channelId);
         integ.assertBotReady(check);
@@ -1079,8 +1072,7 @@ function mount(app, ctx) {
             });
         } catch (e) {
             if (e && e.code === '23505') {      // lost a race with another request: report the constraint that really fired
-                if (/owner_channel/.test(String(e.constraint || ''))) throw new UserError('You already have a landing page for this channel.', 'channelId', 409, 'channel_in_use');
-                if (/bot/.test(String(e.constraint || ''))) throw new UserError('This bot is already connected to another project.', 'botToken', 409, 'bot_in_use');
+                if (/projects_bot|ux_projects_bot|bot/i.test(String(e.constraint || ''))) throw new UserError('This bot is already connected to another project.', 'botToken', 409, 'bot_in_use');
                 throw new UserError('This landing page already exists.', null, 409);
             }
             throw e;
