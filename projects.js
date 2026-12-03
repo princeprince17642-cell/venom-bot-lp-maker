@@ -1309,6 +1309,49 @@ function mount(app, ctx) {
         res.type('html').send(renderProjectPage(p, { apiBase: pageBase, turnstileSiteKey: turnstileReady ? turnstile.siteKey : '' }));
     }));
 
+    // ----- Super Admin: inspect any user's landing pages (read-only) and pause/activate them -----
+    // Guarded by requireSuperAdmin (fixed Telegram ID, validated from initData). Nothing here changes ownership,
+    // tokens or any tracking behaviour.
+    if (ctx.requireSuperAdmin) {
+        const adminOnly = ctx.requireSuperAdmin;
+        const needDb = () => { if (!ctx.isDbReady()) throw new UserError('This feature is starting up. Please try again in a moment.', null, 503); };
+        const adminProject = async (req) => {
+            const id = String(req.params.id || '');
+            const p = RE.publicId.test(id) ? await store.getByPublicId(id) : null;
+            if (!p) throw new UserError('Project not found.', null, 404);
+            return p;
+        };
+        app.get('/api/admin/users/:telegramId/projects', adminOnly, handle(async (req, res) => {
+            needDb();
+            const tg = String(req.params.telegramId || '');
+            if (!/^[1-9]\d{0,14}$/.test(tg)) throw new UserError('Invalid Telegram ID.', null, 400);
+            res.set('Cache-Control', 'no-store');
+            const rows = await store.listOwned(tg);
+            res.json({ ok: true, telegramId: tg, projects: rows.map(serialize) });
+        }));
+        app.get('/api/admin/projects/:id', adminOnly, handle(async (req, res) => {
+            needDb();
+            const p = await adminProject(req);
+            res.set('Cache-Control', 'no-store');
+            // Each part is fetched on its own so one failing report never hides the project itself.
+            const part = async (fn, dflt) => { try { return await fn(); } catch (e) { logJson('admin_project_partial', { project: p.public_id, message: scrubError(e) }); return dflt; } };
+            const stats = await part(() => store.getStats(p.id, 30), null);
+            const analytics = await part(() => store.getAnalytics(p.id, ANALYTICS_TZ), null);
+            const history = await part(async () => mapHistory(await store.getHistory(p.id, 50)), []);
+            res.json({ ok: true, project: serialize(p), ownerTelegramId: String(p.owner_telegram_id), stats, analytics, history, analyticsAvailable: !!analytics });
+        }));
+        app.post('/api/admin/projects/:id/status', adminOnly, handle(async (req, res) => {
+            needDb();
+            const p = await adminProject(req);
+            const status = req.body && req.body.status;
+            if (!['active', 'paused'].includes(status)) throw new UserError('Status must be active or paused.', 'status', 400);
+            const row = await store.updateOwned(p.public_id, p.owner_telegram_id, { status });
+            await store.addHistory(p.id, 'updated', { fields: ['status'], by: 'admin' });
+            if (ctx.audit) await ctx.audit('admin_project_status', { actor: req.tgUser.id, targetTg: p.owner_telegram_id, detail: { project: p.public_id, status } });
+            res.json({ ok: true, project: serialize(row) });
+        }));
+    }
+
     return {
         whenIdle: () => Promise.allSettled([...pending]),
         retryPending,
@@ -1324,6 +1367,8 @@ function setup(app, deps) {
     const api = mount(app, {
         store,
         requireTelegramAuth: deps.requireTelegramAuth,
+        requireSuperAdmin: deps.requireSuperAdmin,
+        audit: deps.audit,
         ensureUser: deps.ensureUser,
         findTemplate: deps.findTemplate,
         isDbReady: deps.isDbReady,

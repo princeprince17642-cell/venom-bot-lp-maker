@@ -509,6 +509,7 @@ nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-b
   <button class="tab active" data-nav data-go="landing"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h8"/></svg>Landing Page</button>
   <button class="tab" data-go="orders"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Orders</button>
 </nav>
+<script src="/auth-ui.js"></script>
 <script>
 (function(){
   'use strict';
@@ -540,7 +541,10 @@ nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-b
     return fetch(path, init).then(function(res){
       if (timer) clearTimeout(timer);
       return res.json().then(function(data){
-        if (!res.ok) throw new Error(data.error || 'Request failed');
+        if (!res.ok) {
+          if (res.status === 401 && data && data.code === 'login_required') { try { window.dispatchEvent(new Event('venom-auth-required')); } catch (e) {} }
+          throw new Error(data.error || 'Request failed');
+        }
         return data;
       }, function(){ throw new Error('Unexpected server response (' + res.status + ')'); });
     }, function(err){
@@ -1192,7 +1196,12 @@ nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-b
   function safely(fn){ try { fn(); } catch (e) { if (window.console) console.error(e); } }
   safely(function(){ useDesigns(null); });          // show the four designs immediately
   safely(function(){ loadDesigns(); });             // then refresh the list from the server
-  safely(function(){ loadSelection(); });           // restore the user's last selected design
+  // Private data is only requested AFTER the server confirms who the user is (Super Admin, or a logged-in user).
+  // Unknown / not-logged-in users see the login screen (auth-ui.js) and nothing private is requested.
+  safely(function(){
+    if (window.VenomAuth) window.VenomAuth.start(function(){ loadSelection(); });   // restore the user's last selected design
+    else { var gate = document.createElement('div'); gate.style.cssText = 'position:fixed;inset:0;z-index:90;background:#080b08;color:#fff;display:grid;place-items:center;text-align:center;padding:24px'; gate.textContent = 'Could not load the login screen. Please reopen the bot.'; document.body.appendChild(gate); }
+  });
   safely(function(){ loadProjectsUi(function(){}); });   // loads the landing-page management flow
 })();
 </script>

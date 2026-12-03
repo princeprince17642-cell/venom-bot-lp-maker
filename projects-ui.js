@@ -30,7 +30,10 @@
     if (opts.body !== undefined) { headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.body); }
     return fetch(path, init).then(function (res) {
       return res.json().then(function (d) {
-        if (!res.ok || d.ok === false) { var e = new Error(d.error || 'Request failed'); e.field = d.field; e.status = res.status; throw e; }
+        if (!res.ok || d.ok === false) {
+          if (res.status === 401 && d.code === 'login_required') { try { window.dispatchEvent(new Event('venom-auth-required')); } catch (x) { /* ignore */ } }
+          var e = new Error(d.error || 'Request failed'); e.field = d.field; e.status = res.status; throw e;
+        }
         return d;
       }, function () { var e = new Error('Unexpected server response'); e.status = res.status; throw e; });
     });

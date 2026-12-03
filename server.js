@@ -4,6 +4,8 @@ const crypto = require('crypto');
 const { Pool } = require('pg');
 const { LANDING_TEMPLATES, findTemplate, renderLandingTemplate } = require('./landing-templates');
 const projectsModule = require('./projects');
+const { createAuth } = require('./auth');
+const { mountAdmin } = require('./admin');
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -130,21 +132,24 @@ function validateInitData(initData) {
 
     try {
         const user = JSON.parse(params.get('user'));
-        return user && user.id ? user : null;
+        // auth_date is added so the Super Admin check can apply a shorter freshness window than the 24h default.
+        return user && user.id ? Object.assign({}, user, { auth_date: authDate }) : null;
     } catch (e) {
         return null;
     }
 }
 
-// Middleware: only requests with valid Telegram initData are allowed
-function requireTelegramAuth(req, res, next) {
-    const user = validateInitData(req.get('X-Telegram-Init-Data') || '');
-    if (!user) {
-        return res.status(401).json({ ok: false, error: 'Unauthorized' });
-    }
-    req.tgUser = user;
-    next();
-}
+// Authentication + authorization (Telegram identity, Super Admin, password login sessions) lives in auth.js.
+//  * requireAuth  : every private dashboard / project route (Super Admin by Telegram ID, everyone else needs a login session)
+//  * public routes (landing pages, tracking, webhooks, /health, template previews) intentionally have NO auth.
+const auth = createAuth({
+    getDb: () => pool,
+    isDbReady: () => dbReady,
+    validateInitData,
+    ensureUser: (u) => ensureUser(pool, u),
+    publicBaseUrl: PUBLIC_BASE_URL
+});
+const requireAuth = auth.requireAuth;
 
 
 // ---------- Helpers ----------
@@ -178,7 +183,7 @@ app.get('/preview/landing/:key', (req, res) => {
 });
 
 // The design the logged-in user has selected (null if none yet)
-app.get('/api/landing/selection', requireTelegramAuth, async (req, res) => {
+app.get('/api/landing/selection', requireAuth, async (req, res) => {
     if (!pool || !dbReady) {
         return res.status(503).json({ ok: false, error: 'Temporarily unavailable' });
     }
@@ -196,7 +201,7 @@ app.get('/api/landing/selection', requireTelegramAuth, async (req, res) => {
 });
 
 // Save (or change) the selected design
-app.post('/api/landing/select', requireTelegramAuth, async (req, res) => {
+app.post('/api/landing/select', requireAuth, async (req, res) => {
     if (!pool || !dbReady) {
         return res.status(503).json({ ok: false, error: 'Temporarily unavailable' });
     }
@@ -223,7 +228,7 @@ app.post('/api/landing/select', requireTelegramAuth, async (req, res) => {
 // ---------- Profile, wallet, stats ----------
 
 // Logged-in user's Telegram profile (verified on the backend)
-app.get('/api/me', requireTelegramAuth, (req, res) => {
+app.get('/api/me', requireAuth, (req, res) => {
     const u = req.tgUser;
     res.json({
         ok: true,
@@ -233,14 +238,17 @@ app.get('/api/me', requireTelegramAuth, (req, res) => {
             lastName: u.last_name || '',
             username: u.username || '',
             photoUrl: u.photo_url || ''
-        }
+        },
+        role: req.isSuperAdmin ? 'admin' : 'user',
+        isSuperAdmin: !!req.isSuperAdmin,
+        loginUserId: req.auth && req.auth.userId ? req.auth.userId : null
     });
 });
 
 // Logged-in user's transaction history (latest 100).
 const CREDIT_TYPES = ['refund', 'payment', 'service_credit'];
 
-app.get('/api/transactions', requireTelegramAuth, async (req, res) => {
+app.get('/api/transactions', requireAuth, async (req, res) => {
     if (!pool || !dbReady) {
         return res.status(503).json({ ok: false, error: 'Transactions are temporarily unavailable' });
     }
@@ -286,7 +294,7 @@ function formatOrder(r) {
 }
 
 // All orders of the logged-in user (newest first). New orders appear here automatically.
-app.get('/api/orders', requireTelegramAuth, async (req, res) => {
+app.get('/api/orders', requireAuth, async (req, res) => {
     if (!pool || !dbReady) {
         return res.status(503).json({ ok: false, error: 'Orders are temporarily unavailable' });
     }
@@ -305,7 +313,7 @@ app.get('/api/orders', requireTelegramAuth, async (req, res) => {
 });
 
 // Details of ONE order. A user can only open their own orders.
-app.get('/api/orders/:id', requireTelegramAuth, async (req, res) => {
+app.get('/api/orders/:id', requireAuth, async (req, res) => {
     if (!pool || !dbReady) {
         return res.status(503).json({ ok: false, error: 'Orders are temporarily unavailable' });
     }
@@ -390,10 +398,21 @@ app.post('/api/client-bot-webhook', async (req, res) => {
     }
 });
 
+// Login / logout / status, and the Super Admin user-management API.
+auth.mountRoutes(app);
+mountAdmin(app, auth);
+app.get('/auth-ui.js', (req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    res.type('application/javascript');
+    res.sendFile(path.join(__dirname, 'auth-ui.js'));
+});
+
 const projects = projectsModule.setup(app, {
     getPool: () => pool,
     isDbReady: () => dbReady,
-    requireTelegramAuth,
+    requireTelegramAuth: requireAuth,
+    requireSuperAdmin: auth.requireSuperAdmin,
+    audit: auth.helpers.audit,
     ensureUser: (u) => ensureUser(pool, u),
     findTemplate,
     baseUrl: PUBLIC_BASE_URL,
@@ -405,6 +424,7 @@ app.listen(PORT, async () => {
 
     await initDatabase();
     await projects.init();
+    await auth.init();      // additive, idempotent login-account tables (never touches existing data)
     // Register and verify the main client-bot webhook on every deployment.
     try {
         const webhookUrl = `${PUBLIC_BASE_URL}/api/client-bot-webhook`;

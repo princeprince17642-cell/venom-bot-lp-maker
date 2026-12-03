@@ -1,0 +1,35 @@
+# Change list — Telegram-ID auth, Super Admin, password login, existing-user migration
+
+## New files
+| File | Purpose |
+|---|---|
+| `auth.js` | Telegram identity check, Super Admin, sessions/cookies, login/logout/status, rate limiting, lock-out, audit |
+| `admin.js` | Super Admin API: summary, list/search, lookup, create, reset password, activate/deactivate, delete login, audit |
+| `auth-password.js` | Argon2id (scrypt fallback) hashing, password/User-ID policy, generators |
+| `auth-schema.js` | Idempotent, additive, transactional migration (3 new tables) |
+| `auth-ui.js` | Login screen, "account not created"/"disabled" screens, Super Admin dashboard |
+| `scripts/auth-migration-report.js` | Read-only pre-deploy report of existing users/pages |
+| `test/*`, `AUTH_GUIDE.md`, `CHANGES.md`, `TEST_REPORT.md` | Tests (incl. test-only shims) and docs |
+
+## Modified files
+| File | Change |
+|---|---|
+| `server.js` | creates the auth module; private routes use `requireAuth` instead of `requireTelegramAuth`; `validateInitData` also returns `auth_date`; mounts `/api/auth/*`, `/api/admin/*`, `/auth-ui.js`; runs `auth.init()` after `projects.init()`; `/api/me` returns role |
+| `projects.js` | **additions only (45 lines, 0 removed)**: 3 Super-Admin routes (list a user's pages, page detail, pause/activate); passes `requireSuperAdmin`/`audit` through `setup()` |
+| `index.html` | loads `auth-ui.js`; private data requested only after the server confirms identity; 401 → login screen |
+| `projects-ui.js` | on `401 login_required` signals the login screen (1 hunk) |
+| `package.json` | `argon2` as *optional* dependency; `test`/`auth:report` scripts |
+| `.env.example`, `README_CLIENT_BOT.md` | optional variables / pointer to this guide |
+
+**Byte-identical to the original:** `integrations.js`, `landing-page.js`, `landing-templates.js`, `secure.js`, `project-schema.js` (all Meta Pixel/CAPI, tracking, invite-link, schema and encryption code).
+
+## Database migration (runs automatically at start-up, after existing init)
+Creates — only if missing, in one transaction (all-or-nothing):
+* `auth_accounts` (id, user_id, user_id_lower **unique**, telegram_id **unique**, password_hash, status active|disabled, failed_attempts, locked_until, created_by, created_at, updated_at, password_changed_at, last_login_at, linked_at, disabled_at)
+* `auth_sessions` (token_hash **unique** — SHA-256 of the cookie token, account_id → auth_accounts ON DELETE CASCADE, telegram_id, created/expires/last_seen/revoked, ip, user_agent)
+* `auth_audit_log` (created_at, actor, action, target, ip, detail JSON — secrets are filtered out)
+* indexes for the above.
+
+It **never** alters, drops or updates `users`, `projects`, `orders`, `transactions`, `landing_selections`, visitors, join events, stats or any other table. `auth_accounts.telegram_id` has no foreign key to `users` (a login may be created for someone who has not used the bot yet). If the migration fails, nothing is created, existing features keep working, and login stays closed (fail-closed). Rollback = `DROP TABLE auth_sessions, auth_audit_log, auth_accounts;` (no other table depends on them).
+
+Linking an existing user = the login row shares the user's Telegram ID. On first successful login `linked_at` is set and `users` is upserted by Telegram ID (name refresh only — the same call the app already makes on every write), so no duplicate user or project is ever created.

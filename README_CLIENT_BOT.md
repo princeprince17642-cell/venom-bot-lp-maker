@@ -2,6 +2,9 @@
 
 Client-facing Telegram Mini App for selecting landing-page templates, creating tracked Telegram landing pages, and viewing orders.
 
+## Login & Super Admin
+Access is controlled by Telegram identity: Telegram ID `8343576029` is the Super Admin (opens the Admin Dashboard automatically); all other users sign in with a User ID + password created by the Admin. See `AUTH_GUIDE.md` (how to create users, existing-user migration, Railway notes) and `CHANGES.md`.
+
 ## Dashboard
 - Landing Page: preview templates, select a design, use BUY NOW to open the landing-page creation form, and manage existing pages.
 - Orders: view orders associated with created landing pages.
