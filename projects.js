@@ -677,6 +677,37 @@ function createPgStore(getPool) {
                 attribution: attribution.map(a => ({ campaignId: a.campaign_id, campaignName: a.campaign_name, adsetId: a.adset_id, adsetName: a.adset_name, adId: a.ad_id, adName: a.ad_name, joins: Number(a.joins), sent: Number(a.sent) })),
                 recentCapi: recentCapi.map(c => ({ kind: c.kind, eventId: c.event_id, ok: c.ok, httpStatus: c.http_status, eventsReceived: c.events_received, fbtraceId: c.fbtrace_id, error: c.error_message, createdAt: c.created_at }))
             };
+        },
+        // Daily analytics are derived from the event tables, not estimated counters.
+        async getDailyStats(projectId, days) {
+            const nDays = Math.min(Math.max(Number(days) || 30, 1), 365);
+            const r = await q(
+                `SELECT TO_CHAR(d.day, 'YYYY-MM-DD') AS day,
+                        COALESCE(v.page_views, 0) AS page_views,
+                        COALESCE(v.unique_visitors, 0) AS unique_visitors,
+                        COALESCE(v.join_clicks, 0) AS join_clicks,
+                        COALESCE(j.join_requests, 0) AS join_requests
+                 FROM generate_series((NOW() AT TIME ZONE $3::text)::date - ($2::int - 1), (NOW() AT TIME ZONE $3::text)::date, INTERVAL '1 day') AS d(day)
+                 LEFT JOIN (
+                    SELECT (created_at AT TIME ZONE $3::text)::date AS day,
+                           COUNT(*) FILTER (WHERE kind = 'view') AS page_views,
+                           COUNT(DISTINCT visitor_id) AS unique_visitors,
+                           COUNT(*) FILTER (WHERE kind = 'click') AS join_clicks
+                    FROM track_events WHERE project_id = $1
+                      AND created_at >= (((NOW() AT TIME ZONE $3::text)::date - ($2::int - 1))::timestamp AT TIME ZONE $3::text)
+                    GROUP BY 1
+                 ) v ON v.day = d.day::date
+                 LEFT JOIN (
+                    SELECT (created_at AT TIME ZONE $3::text)::date AS day, COUNT(*) AS join_requests
+                    FROM join_events WHERE project_id = $1
+                      AND created_at >= (((NOW() AT TIME ZONE $3::text)::date - ($2::int - 1))::timestamp AT TIME ZONE $3::text)
+                    GROUP BY 1
+                 ) j ON j.day = d.day::date
+                 ORDER BY d.day`, [projectId, nDays, ANALYTICS_TZ]);
+            return r.rows.map(x => ({
+                day: x.day, pageViews: Number(x.page_views), uniqueVisitors: Number(x.unique_visitors),
+                joinClicks: Number(x.join_clicks), joinRequests: Number(x.join_requests)
+            }));
         }
     };
 }
@@ -1339,6 +1370,33 @@ function mount(app, ctx) {
             const analytics = await part(() => store.getAnalytics(p.id, ANALYTICS_TZ), null);
             const history = await part(async () => mapHistory(await store.getHistory(p.id, 50)), []);
             res.json({ ok: true, project: serialize(p), ownerTelegramId: String(p.owner_telegram_id), stats, analytics, history, analyticsAvailable: !!analytics });
+        }));
+        // Admin edits the real stored project. Only ordinary, non-secret settings are editable here.
+        // Bot credentials / channel numeric IDs are deliberately excluded: changing them requires re-verification.
+        app.patch('/api/admin/projects/:id', adminOnly, handle(async (req, res) => {
+            needDb();
+            const p = await adminProject(req);
+            const patch = validateProjectInput(req.body, true, ctx.findTemplate);
+            if (patch.capiToken) throw new UserError('CAPI credentials cannot be changed from this admin editor.', 'capiToken', 400);
+            if (patch.turnstileEnabled && !turnstileReady) patch.turnstileEnabled = false;
+            let pixel = null;
+            if (patch.pixelId !== undefined && patch.pixelId !== p.pixel_id) {
+                if (!p.capi_token_enc) throw new UserError('This page has no saved CAPI credential to verify the Pixel ID.', 'pixelId', 400);
+                const token = secure.decrypt(p.capi_token_enc);
+                pixel = await integ.checkPixel(patch.pixelId, token, { testEventCode: patch.testEventCode !== undefined ? patch.testEventCode : p.test_event_code });
+            }
+            const row = await store.updateOwned(p.public_id, p.owner_telegram_id, patch);
+            await store.addHistory(p.id, 'updated', { fields: Object.keys(patch).filter(k => !/token/i.test(k)), by: 'admin' });
+            if (ctx.audit) await ctx.audit('admin_project_updated', { actor: req.tgUser.id, targetTg: p.owner_telegram_id, detail: { project: p.public_id, fields: Object.keys(patch).filter(k => !/token/i.test(k)) } });
+            res.set('Cache-Control', 'no-store');
+            res.json({ ok: true, project: serialize(row), pixelVerified: pixel ? pixel.verified : undefined, warning: pixel && pixel.warning ? pixel.warning : undefined });
+        }));
+        app.get('/api/admin/projects/:id/daily', adminOnly, handle(async (req, res) => {
+            needDb();
+            const p = await adminProject(req);
+            const days = Math.min(Math.max(parseInt(req.query.days, 10) || 30, 1), 365);
+            res.set('Cache-Control', 'no-store');
+            res.json({ ok: true, days, daily: await store.getDailyStats(p.id, days) });
         }));
         app.post('/api/admin/projects/:id/status', adminOnly, handle(async (req, res) => {
             needDb();

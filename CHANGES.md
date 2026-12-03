@@ -33,3 +33,21 @@ Creates — only if missing, in one transaction (all-or-nothing):
 It **never** alters, drops or updates `users`, `projects`, `orders`, `transactions`, `landing_selections`, visitors, join events, stats or any other table. `auth_accounts.telegram_id` has no foreign key to `users` (a login may be created for someone who has not used the bot yet). If the migration fails, nothing is created, existing features keep working, and login stays closed (fail-closed). Rollback = `DROP TABLE auth_sessions, auth_audit_log, auth_accounts;` (no other table depends on them).
 
 Linking an existing user = the login row shares the user's Telegram ID. On first successful login `linked_at` is set and `users` is upserted by Telegram ID (name refresh only — the same call the app already makes on every write), so no duplicate user or project is ever created.
+
+
+## Admin Users & Landing-Page Control extension (2026-12-03)
+
+The uploaded baseline already contained the Telegram-ID Super Admin gate and user-account management. This extension reuses that system and does not create a second admin identity or duplicate database tables.
+
+### Updated
+- `admin.js`: user list and user detail now include database-backed unique visitor, JOIN NOW click, and Telegram join-request totals across the user's pages. Search and existing account lifecycle controls remain unchanged.
+- `projects.js`: added Super-Admin-only project settings PATCH route, daily analytics route (7–365 day range), and daily event aggregation from `track_events` / `join_events`. Settings are saved through the existing validator and ownership-aware store update. Pixel changes are revalidated against the saved encrypted CAPI token. Secret tokens and bot/channel numeric credentials are not returned or editable through this editor.
+- `auth-ui.js`: admin entry is labelled `USERS`; admin Users and User Details views include the exact Telegram Support link. User details include aggregate metrics. Project details include live public URL, safe settings editor, daily analytics, campaign/UTM breakdowns, CAPI event summary, and explicit distinction between join requests and confirmed memberships.
+
+### Database
+No migration or new table is required. Existing `users`, `projects`, `track_events`, `join_events`, `visitors`, `project_history`, and `capi_log` are reused.
+
+### Verification performed for this extension
+- `node --check` passed for every JavaScript file in the uploaded project.
+- Static checks confirmed the fixed Super Admin ID, `requireSuperAdmin` route guard, admin edit/daily routes, exact support URL, existing project validator use, and event-table-backed user metrics.
+- The ZIP supplied for this turn does not contain the `test/` directory referenced by `package.json`; therefore `npm test` cannot run (`test/backend.test.js` missing). No live PostgreSQL, Telegram, or Meta CAPI integration test was run in this environment.

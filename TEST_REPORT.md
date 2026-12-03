@@ -209,3 +209,8 @@ Screenshots: `test/screenshots/`.
 7. **A real Telegram client**: initData was signed by the test harness with the same algorithm as Telegram. Not verified: Telegram Web iframe cookie behaviour (`SameSite=None; Partitioned`), Telegram's in-app browser on iOS/Android.
 8. **Multi-instance deployments**: login rate-limit counters are in memory (per process). Account lock-out, sessions and audit are in the database.
 9. No load/performance testing, no external penetration test.
+
+
+## 2026-12-03 extension verification note
+
+The source ZIP supplied for the Users / admin project-management extension did not include the `test/` directory, although `package.json` references `test/backend.test.js` and `test/ui.test.js`. Running `npm test` therefore stops with `MODULE_NOT_FOUND` before executing tests. For this extension, all project JavaScript files passed `node --check`, and source-level assertions passed for the fixed Super Admin ID, server-side admin guard, admin project PATCH/daily routes, exact support URL, existing project validation, and database-backed visitor/click/join-request aggregates. Real PostgreSQL, Telegram, and Meta CAPI integration remain unverified.

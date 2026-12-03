@@ -18,9 +18,16 @@ function mountAdmin(app, auth) {
     async function identityFor(tg) {
         const user = (await q(`SELECT telegram_id, first_name, last_name, username, created_at FROM users WHERE telegram_id = $1`, [tg])).rows[0] || null;
         const account = (await q(`SELECT ${ACCOUNT_COLS} FROM auth_accounts WHERE telegram_id = $1`, [tg])).rows[0] || null;
-        let projectCount = 0;
-        try { projectCount = num((await q(`SELECT COUNT(*) AS c FROM projects WHERE owner_telegram_id = $1`, [tg])).rows[0].c); } catch (e) { /* projects table not ready */ }
-        return { user, account, projectCount };
+        let projectCount = 0, totalVisitors = 0, totalJoinings = 0, totalClicks = 0;
+        try {
+            const m = (await q(`SELECT COUNT(*) AS pages,
+                COALESCE(SUM((SELECT COUNT(DISTINCT e.visitor_id) FROM track_events e WHERE e.project_id = p.id)),0) AS visitors,
+                COALESCE(SUM((SELECT COUNT(*) FROM track_events e WHERE e.project_id = p.id AND e.kind = 'click')),0) AS clicks,
+                COALESCE(SUM((SELECT COUNT(*) FROM join_events j WHERE j.project_id = p.id)),0) AS joinings
+                FROM projects p WHERE p.owner_telegram_id = $1`, [tg])).rows[0];
+            projectCount = num(m.pages); totalVisitors = num(m.visitors); totalClicks = num(m.clicks); totalJoinings = num(m.joinings);
+        } catch (e) { /* projects/tracking tables may not be ready */ }
+        return { user, account, projectCount, totalVisitors, totalClicks, totalJoinings };
     }
     function identityView(id, tg) {
         const name = id.user ? [id.user.first_name, id.user.last_name].filter(Boolean).join(' ') : '';
@@ -29,7 +36,8 @@ function mountAdmin(app, auth) {
             existingUser: !!id.user,                       // has used the bot before (row in `users`)
             name, username: id.user ? id.user.username || '' : '',
             firstSeenAt: id.user ? id.user.created_at : null,
-            projectCount: id.projectCount,
+            projectCount: id.projectCount, totalVisitors: id.totalVisitors, totalClicks: id.totalClicks,
+            totalJoinings: id.totalJoinings,
             account: accountView(id.account)
         };
     }
@@ -40,7 +48,8 @@ function mountAdmin(app, auth) {
             telegramId: String(r.telegram_id),
             name, username: r.username || '',
             existingUser: r.first_seen_at != null || r.first_name != null,
-            projectCount: num(r.project_count),
+            projectCount: num(r.project_count), totalVisitors: num(r.total_visitors),
+            totalClicks: num(r.total_clicks), totalJoinings: num(r.total_joinings),
             hasAccount,
             userId: hasAccount ? r.user_id : null,
             status: hasAccount ? r.status : null,
@@ -127,7 +136,10 @@ function mountAdmin(app, auth) {
         const rows = await q(
             `SELECT COALESCE(u.telegram_id, a.telegram_id) AS telegram_id, u.first_name, u.last_name, u.username, u.created_at AS first_seen_at,
                     a.id AS account_id, a.user_id, a.status, a.created_at AS account_created_at, a.last_login_at, a.linked_at,
-                    (SELECT COUNT(*) FROM projects p WHERE p.owner_telegram_id = COALESCE(u.telegram_id, a.telegram_id)) AS project_count
+                    (SELECT COUNT(*) FROM projects p WHERE p.owner_telegram_id = COALESCE(u.telegram_id, a.telegram_id)) AS project_count,
+                    (SELECT COUNT(DISTINCT e.visitor_id) FROM track_events e JOIN projects p ON p.id = e.project_id WHERE p.owner_telegram_id = COALESCE(u.telegram_id, a.telegram_id)) AS total_visitors,
+                    (SELECT COUNT(*) FROM track_events e JOIN projects p ON p.id = e.project_id WHERE p.owner_telegram_id = COALESCE(u.telegram_id, a.telegram_id) AND e.kind = 'click') AS total_clicks,
+                    (SELECT COUNT(*) FROM join_events j JOIN projects p ON p.id = j.project_id WHERE p.owner_telegram_id = COALESCE(u.telegram_id, a.telegram_id)) AS total_joinings
              ${FROM} ${W}
              ORDER BY COALESCE(a.created_at, u.created_at) DESC, COALESCE(u.telegram_id, a.telegram_id) DESC
              LIMIT ${lp} OFFSET ${op}`, params);
