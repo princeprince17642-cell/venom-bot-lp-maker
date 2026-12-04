@@ -34,20 +34,15 @@ It **never** alters, drops or updates `users`, `projects`, `orders`, `transactio
 
 Linking an existing user = the login row shares the user's Telegram ID. On first successful login `linked_at` is set and `users` is upserted by Telegram ID (name refresh only — the same call the app already makes on every write), so no duplicate user or project is ever created.
 
+---
 
-## Admin Users & Landing-Page Control extension (2026-12-03)
+# Admin Users management (Users tab, per-user pages, edit, date-filtered analytics, Telegram Support)
 
-The uploaded baseline already contained the Telegram-ID Super Admin gate and user-account management. This extension reuses that system and does not create a second admin identity or duplicate database tables.
+| File | Change (additive) |
+|---|---|
+| `admin.js` | `GET /api/admin/users` now also returns registration date, account status, total visitors, join clicks and joinings per user (falls back to the old list if the tracking tables are unavailable) |
+| `projects.js` | + `store.listOwnedWithTotals`, `store.getRangeAnalytics`, pure helpers `parseRange` / `shapeRange`; `GET /api/admin/projects/:id/analytics?from&to&all`; `PATCH /api/admin/projects/:id` (same validation as the owner's edit; owner, bot token and channel ID cannot change); admin page list now carries per-page totals. User-facing routes are untouched |
+| `auth-ui.js` | Users tab in the bottom nav (added only after the server says state=admin), Users table + search, user details, landing page management, edit form with live-page verification, date-filtered analytics, small Telegram Support button (https://t.me/iamgoku007) |
+| `test/` | `backend.test.js`, `ui.test.js` + test-only shims (express, pg) and screenshots. `npm test`, `npm run test:ui` |
 
-### Updated
-- `admin.js`: user list and user detail now include database-backed unique visitor, JOIN NOW click, and Telegram join-request totals across the user's pages. Search and existing account lifecycle controls remain unchanged.
-- `projects.js`: added Super-Admin-only project settings PATCH route, daily analytics route (7–365 day range), and daily event aggregation from `track_events` / `join_events`. Settings are saved through the existing validator and ownership-aware store update. Pixel changes are revalidated against the saved encrypted CAPI token. Secret tokens and bot/channel numeric credentials are not returned or editable through this editor.
-- `auth-ui.js`: admin entry is labelled `USERS`; admin Users and User Details views include the exact Telegram Support link. User details include aggregate metrics. Project details include live public URL, safe settings editor, daily analytics, campaign/UTM breakdowns, CAPI event summary, and explicit distinction between join requests and confirmed memberships.
-
-### Database
-No migration or new table is required. Existing `users`, `projects`, `track_events`, `join_events`, `visitors`, `project_history`, and `capi_log` are reused.
-
-### Verification performed for this extension
-- `node --check` passed for every JavaScript file in the uploaded project.
-- Static checks confirmed the fixed Super Admin ID, `requireSuperAdmin` route guard, admin edit/daily routes, exact support URL, existing project validator use, and event-table-backed user metrics.
-- The ZIP supplied for this turn does not contain the `test/` directory referenced by `package.json`; therefore `npm test` cannot run (`test/backend.test.js` missing). No live PostgreSQL, Telegram, or Meta CAPI integration test was run in this environment.
+No database migration is needed. No new environment variable. Counting rule: **Telegram joinings = join requests received by the page's bot through an invite link created by that page.** A button click is never counted as a joining. Confirmed channel membership is not measurable with join-request webhooks and is never estimated.

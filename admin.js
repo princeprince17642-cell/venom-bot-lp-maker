@@ -18,16 +18,9 @@ function mountAdmin(app, auth) {
     async function identityFor(tg) {
         const user = (await q(`SELECT telegram_id, first_name, last_name, username, created_at FROM users WHERE telegram_id = $1`, [tg])).rows[0] || null;
         const account = (await q(`SELECT ${ACCOUNT_COLS} FROM auth_accounts WHERE telegram_id = $1`, [tg])).rows[0] || null;
-        let projectCount = 0, totalVisitors = 0, totalJoinings = 0, totalClicks = 0;
-        try {
-            const m = (await q(`SELECT COUNT(*) AS pages,
-                COALESCE(SUM((SELECT COUNT(DISTINCT e.visitor_id) FROM track_events e WHERE e.project_id = p.id)),0) AS visitors,
-                COALESCE(SUM((SELECT COUNT(*) FROM track_events e WHERE e.project_id = p.id AND e.kind = 'click')),0) AS clicks,
-                COALESCE(SUM((SELECT COUNT(*) FROM join_events j WHERE j.project_id = p.id)),0) AS joinings
-                FROM projects p WHERE p.owner_telegram_id = $1`, [tg])).rows[0];
-            projectCount = num(m.pages); totalVisitors = num(m.visitors); totalClicks = num(m.clicks); totalJoinings = num(m.joinings);
-        } catch (e) { /* projects/tracking tables may not be ready */ }
-        return { user, account, projectCount, totalVisitors, totalClicks, totalJoinings };
+        let projectCount = 0;
+        try { projectCount = num((await q(`SELECT COUNT(*) AS c FROM projects WHERE owner_telegram_id = $1`, [tg])).rows[0].c); } catch (e) { /* projects table not ready */ }
+        return { user, account, projectCount };
     }
     function identityView(id, tg) {
         const name = id.user ? [id.user.first_name, id.user.last_name].filter(Boolean).join(' ') : '';
@@ -36,8 +29,7 @@ function mountAdmin(app, auth) {
             existingUser: !!id.user,                       // has used the bot before (row in `users`)
             name, username: id.user ? id.user.username || '' : '',
             firstSeenAt: id.user ? id.user.created_at : null,
-            projectCount: id.projectCount, totalVisitors: id.totalVisitors, totalClicks: id.totalClicks,
-            totalJoinings: id.totalJoinings,
+            projectCount: id.projectCount,
             account: accountView(id.account)
         };
     }
@@ -48,8 +40,7 @@ function mountAdmin(app, auth) {
             telegramId: String(r.telegram_id),
             name, username: r.username || '',
             existingUser: r.first_seen_at != null || r.first_name != null,
-            projectCount: num(r.project_count), totalVisitors: num(r.total_visitors),
-            totalClicks: num(r.total_clicks), totalJoinings: num(r.total_joinings),
+            projectCount: num(r.project_count),
             hasAccount,
             userId: hasAccount ? r.user_id : null,
             status: hasAccount ? r.status : null,
@@ -57,7 +48,13 @@ function mountAdmin(app, auth) {
             lastLoginAt: r.last_login_at || null,
             linkedAt: r.linked_at || null,
             pendingFirstLogin: hasAccount && !r.linked_at,
-            firstSeenAt: r.first_seen_at || null
+            firstSeenAt: r.first_seen_at || null,
+            registeredAt: r.first_seen_at || r.account_created_at || null,
+            accountStatus: hasAccount ? r.status : 'no_login',
+            // Real counts from tracking tables (null when the metrics query was unavailable)
+            visitors: r.visitors == null ? null : num(r.visitors),
+            joinClicks: r.join_clicks == null ? null : num(r.join_clicks),
+            joinings: r.joinings == null ? null : num(r.joinings)
         };
     }
     const escapeLike = (s) => s.replace(/[\\%_]/g, (m) => '\\' + m);
@@ -133,16 +130,21 @@ function mountAdmin(app, auth) {
 
         const total = num((await q(`SELECT COUNT(*) AS c ${FROM} ${W}`, params)).rows[0].c);
         const lp = add(limit), op = add(offset);
-        const rows = await q(
-            `SELECT COALESCE(u.telegram_id, a.telegram_id) AS telegram_id, u.first_name, u.last_name, u.username, u.created_at AS first_seen_at,
+        const OWNER = 'COALESCE(u.telegram_id, a.telegram_id)';
+        const baseSelect = `SELECT ${OWNER} AS telegram_id, u.first_name, u.last_name, u.username, u.created_at AS first_seen_at,
                     a.id AS account_id, a.user_id, a.status, a.created_at AS account_created_at, a.last_login_at, a.linked_at,
-                    (SELECT COUNT(*) FROM projects p WHERE p.owner_telegram_id = COALESCE(u.telegram_id, a.telegram_id)) AS project_count,
-                    (SELECT COUNT(DISTINCT e.visitor_id) FROM track_events e JOIN projects p ON p.id = e.project_id WHERE p.owner_telegram_id = COALESCE(u.telegram_id, a.telegram_id)) AS total_visitors,
-                    (SELECT COUNT(*) FROM track_events e JOIN projects p ON p.id = e.project_id WHERE p.owner_telegram_id = COALESCE(u.telegram_id, a.telegram_id) AND e.kind = 'click') AS total_clicks,
-                    (SELECT COUNT(*) FROM join_events j JOIN projects p ON p.id = j.project_id WHERE p.owner_telegram_id = COALESCE(u.telegram_id, a.telegram_id)) AS total_joinings
+                    (SELECT COUNT(*) FROM projects p WHERE p.owner_telegram_id = ${OWNER}) AS project_count`;
+        const metrics = `,
+                    (SELECT COUNT(DISTINCT e.visitor_id) FROM track_events e JOIN projects p ON p.id = e.project_id WHERE p.owner_telegram_id = ${OWNER}) AS visitors,
+                    (SELECT COUNT(*) FROM track_events e JOIN projects p ON p.id = e.project_id WHERE p.owner_telegram_id = ${OWNER} AND e.kind = 'click') AS join_clicks,
+                    (SELECT COUNT(*) FROM join_events j JOIN projects p ON p.id = j.project_id WHERE p.owner_telegram_id = ${OWNER}) AS joinings`;
+        const tail = `
              ${FROM} ${W}
-             ORDER BY COALESCE(a.created_at, u.created_at) DESC, COALESCE(u.telegram_id, a.telegram_id) DESC
-             LIMIT ${lp} OFFSET ${op}`, params);
+             ORDER BY COALESCE(a.created_at, u.created_at) DESC, ${OWNER} DESC
+             LIMIT ${lp} OFFSET ${op}`;
+        let rows;
+        try { rows = await q(baseSelect + metrics + tail, params); }
+        catch (e) { rows = await q(baseSelect + tail, params); }     // tracking tables not ready: still list the users
         res.json({ ok: true, total, limit, offset, users: rows.rows.map(rowView) });
     }));
 

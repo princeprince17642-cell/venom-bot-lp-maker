@@ -93,8 +93,30 @@
     '.va-log{font-size:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);color:#cbd5e1;line-height:1.45;word-break:break-word}.va-log small{display:block;color:var(--muted,#91a08c)}' +
     '.va-adminbtn{padding:7px 12px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#05070f;background:#a6e639;margin-left:6px}' +
     '.va-outbtn{padding:7px 12px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#fff;border:1px solid rgba(255,255,255,.3);margin-left:6px}' +
-    '.va-support{display:inline-flex;align-items:center;padding:6px 9px;border:1px solid rgba(255,255,255,.18);border-radius:999px;color:#cbd5e1;text-decoration:none;font-size:9px;font-weight:800;letter-spacing:.06em;white-space:nowrap}' +
-    '.va-editor{display:grid;grid-template-columns:1fr 1fr;gap:9px}.va-editor label{display:block;font-size:10px;color:var(--muted,#91a08c);font-weight:800;letter-spacing:.08em}.va-editor input,.va-editor select{margin-top:5px;width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line,rgba(166,230,57,.2));background:#080b12;color:#fff;font:inherit;font-size:13px}.va-editor .wide{grid-column:1/-1}.va-daily{overflow-x:auto}.va-daily table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}.va-daily th,.va-daily td{padding:8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:right}.va-daily th:first-child,.va-daily td:first-child{text-align:left}' +
+
+    '.va-wrap.wide{max-width:1000px}' +
+    '.va-support{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.1em;color:#d4ff75;border:1px solid rgba(166,230,57,.35);background:rgba(166,230,57,.07);text-decoration:none;white-space:nowrap}' +
+    '.va-support svg{width:12px;height:12px;fill:currentColor}' +
+    '.va-tools{display:flex;align-items:center;gap:8px}' +
+    '.va-thead,.va-urow{display:grid;grid-template-columns:2.2fr 1.3fr 1.2fr .7fr .8fr .8fr .9fr;gap:10px;align-items:center}' +
+    '.va-thead{padding:6px 14px;font-size:9.5px;font-weight:800;letter-spacing:.12em;color:var(--muted,#91a08c)}' +
+    '.va-urow{width:100%;text-align:left;padding:12px 14px;border-radius:14px;margin-bottom:8px;border:1px solid var(--line,rgba(166,230,57,.2));background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(11,17,32,.97) 60%);font-size:12.5px;color:#fff}' +
+    '.va-urow .c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.va-urow .c b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis}.va-urow .c small{color:var(--muted,#91a08c);font-size:11.5px}' +
+    '.va-urow .num{font-weight:800;color:#d4ff75}' +
+    '@media (max-width:720px){.va-thead{display:none}.va-urow{grid-template-columns:1fr 1fr 1fr;row-gap:8px}.va-urow .c:first-child{grid-column:1/-1}' +
+    '.va-urow .c[data-l]::before{content:attr(data-l);display:block;font-size:9px;font-weight:800;letter-spacing:.12em;color:var(--muted,#91a08c);margin-bottom:2px}}' +
+    '.va-tiles.four{grid-template-columns:repeat(4,1fr)}@media (max-width:560px){.va-tiles.four{grid-template-columns:1fr 1fr}}' +
+    '.va-tiles.three{grid-template-columns:repeat(3,1fr)}@media (max-width:560px){.va-tiles.three{grid-template-columns:1fr 1fr}}' +
+    '.va-tile small{display:block;margin-top:4px;font-size:10.5px;color:var(--muted,#91a08c);line-height:1.35}' +
+    '.va-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}' +
+    '.va-tbl{width:100%;border-collapse:collapse;font-size:12px;min-width:420px}.va-tbl th{text-align:right;padding:7px 8px;font-size:9.5px;font-weight:800;letter-spacing:.1em;color:var(--muted,#91a08c);border-bottom:1px solid rgba(255,255,255,.1)}' +
+    '.va-tbl td{text-align:right;padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.05);color:#e2e8f0}.va-tbl th:first-child,.va-tbl td:first-child{text-align:left;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.va-dates{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.va-dates .va-in{width:auto;flex:1;min-width:130px;padding:9px 10px;font-size:13px}' +
+    '.va-link{color:#d4ff75;word-break:break-all;font-size:12.5px}' +
+    '.va-h2{margin:6px 2px 8px;font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--muted,#91a08c)}' +
+    '.va-pm{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:13px;border-radius:16px;margin-bottom:8px;border:1px solid var(--line,rgba(166,230,57,.2));background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(11,17,32,.97) 60%)}' +
+    '.va-pm .m{flex:1;min-width:0}.va-pm .n{font-size:14px;font-weight:700;color:#fff}.va-pm .s{font-size:11.5px;color:var(--muted,#91a08c);margin-top:3px;line-height:1.5;word-break:break-all}.va-pm .t{font-size:11.5px;color:#d4ff75;margin-top:4px;font-weight:700}' +
+    'a.va-btn,a.va-btn2{display:block;text-align:center;text-decoration:none}' +
     '#authBar{display:flex;align-items:center}';
   var st = el('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -171,11 +193,32 @@
     if (!bar) { var h = document.querySelector('header'); if (!h) return null; bar = el('div'); bar.id = 'authBar'; h.appendChild(bar); }
     return clear(bar);
   }
+
+  // Users tab in the bottom navigation: added ONLY after the server confirmed this Telegram ID is the Super Admin.
+  // (Hiding is cosmetic; every /api/admin/* route re-checks the admin on the server.)
+  function removeUsersTab() {
+    var t = document.getElementById('vaUsersTab'); if (t && t.parentNode) t.parentNode.removeChild(t);
+    var nav = document.getElementById('nav'), pill = document.getElementById('pill');
+    if (nav) nav.style.gridTemplateColumns = ''; if (pill) pill.style.width = '';
+  }
+  function addUsersTab() {
+    var nav = document.getElementById('nav'), pill = document.getElementById('pill'); if (!nav || document.getElementById('vaUsersTab')) return;
+    var b = el('button', 'tab'); b.type = 'button'; b.id = 'vaUsersTab';
+    var ns = 'http://www.w3.org/2000/svg', sv = document.createElementNS(ns, 'svg'); sv.setAttribute('viewBox', '0 0 24 24');
+    ['M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2', 'M9 11a4 4 0 100-8 4 4 0 000 8z', 'M22 21v-2a4 4 0 00-3-3.9', 'M16 3.1a4 4 0 010 7.8'].forEach(function (d) { var pa = document.createElementNS(ns, 'path'); pa.setAttribute('d', d); sv.appendChild(pa); });
+    b.appendChild(sv); b.appendChild(document.createTextNode('Users'));
+    b.addEventListener('click', function () { openAdmin(); });
+    nav.appendChild(b);
+    nav.style.gridTemplateColumns = 'repeat(3,1fr)'; if (pill) pill.style.width = 'calc((100% - 12px)/3)';
+  }
+
   function enter(s) {
     hide(loginOv);
     var bar = ensureBar();
+    removeUsersTab();
     if (s.state === 'admin') {
-      if (bar) bar.appendChild(btn('USERS', 'va-adminbtn', openAdmin));
+      if (bar) bar.appendChild(btn('ADMIN', 'va-adminbtn', openAdmin));
+      addUsersTab();
     } else if (bar) {
       bar.appendChild(btn('LOGOUT', 'va-outbtn', function () {
         confirmBox('Log out of Venom Landing Page Bot?', function () {
@@ -215,27 +258,42 @@
   //  SUPER ADMIN DASHBOARD
   // =====================================================================
   var A = { filter: 'all', q: '', timer: null };
-  function openAdmin() { if (!info || info.state !== 'admin') return; if (!adminOv) adminOv = overlay('vaAdmin'); adminOv.hidden = false; document.body.style.overflow = 'hidden'; adminHome(); }
+  function openAdmin() { if (!adminOv) adminOv = overlay('vaAdmin'); adminOv.hidden = false; document.body.style.overflow = 'hidden'; adminHome(); }
   function closeAdmin() { hide(adminOv); document.body.style.overflow = ''; }
-  function page() { clear(adminOv); adminOv.scrollTop = 0; var w = el('div', 'va-wrap'); adminOv.appendChild(w); return w; }
-  function top(w, title, backFn, backLabel) {
+  function page(wide) { clear(adminOv); adminOv.scrollTop = 0; var w = el('div', 'va-wrap' + (wide ? ' wide' : '')); adminOv.appendChild(w); return w; }
+  var SUPPORT_URL = 'https://t.me/iamgoku007';      // Telegram support profile (@iamgoku007). Plain redirect, no chat system.
+  function supportBtn() {
+    var a = el('a', 'va-support'); a.href = SUPPORT_URL; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.id = 'vaSupport';
+    a.setAttribute('aria-label', 'Telegram Support @iamgoku007');
+    var ns = 'http://www.w3.org/2000/svg', sv = document.createElementNS(ns, 'svg'), pa = document.createElementNS(ns, 'path');
+    sv.setAttribute('viewBox', '0 0 24 24'); pa.setAttribute('d', 'M21.9 4.3 18.7 19.6c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13 1.8 11.5c-1-.3-1-1 .2-1.5L20.3 3c.9-.3 1.6.2 1.6 1.3z');
+    sv.appendChild(pa); a.appendChild(sv); a.appendChild(document.createTextNode('SUPPORT'));
+    a.addEventListener('click', function (e) {
+      if (tg && tg.openTelegramLink) { e.preventDefault(); try { tg.openTelegramLink(SUPPORT_URL); } catch (x) { window.open(SUPPORT_URL, '_blank', 'noopener'); } }
+    });
+    return a;
+  }
+  function safeHttp(u) { return /^https?:\/\//i.test(String(u || '')) ? String(u) : ''; }
+  function extLink(url, label, cls) { var a = el('a', cls || 'va-link', label || url); var h = safeHttp(url); if (h) { a.href = h; a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; }
+  function top(w, title, backFn, backLabel, withSupport) {
     var t = el('div', 'va-top'); t.appendChild(btn(backLabel || 'BACK', 'va-btn2', backFn)); t.appendChild(el('div', 'va-h', title));
-    var support = el('a', 'va-support', 'TELEGRAM SUPPORT'); support.href = 'https://t.me/iamgoku007'; support.target = '_blank'; support.rel = 'noopener noreferrer'; t.appendChild(support);
+    if (withSupport) t.appendChild(supportBtn());
     w.appendChild(t);
   }
   function fail(e) { if (e.code === 'initdata_expired') toast('Please close and reopen the bot (session too old).', 'err'); else toast(e.message, 'err'); }
   function kv(card, k, v) { var r = el('div', 'va-kv'); r.appendChild(el('span', '', k)); r.appendChild(el('span', '', v)); card.appendChild(r); }
 
-  // ----- dashboard home -----
+  // ----- Users (admin home) -----
+  function num(x) { return x == null ? '-' : String(x); }
   function adminHome() {
-    var w = page();
-    var t = el('div', 'va-top'); t.appendChild(el('div', 'va-h', 'ADMIN DASHBOARD'));
-    var support = el('a', 'va-support', 'TELEGRAM SUPPORT'); support.href='https://t.me/iamgoku007'; support.target='_blank'; support.rel='noopener noreferrer'; t.appendChild(support);
-    t.appendChild(btn('CLOSE', 'va-btn2', closeAdmin)); w.appendChild(t);
-    var tiles = el('div', 'va-tiles'); w.appendChild(tiles);
+    var w = page(true);
+    var t = el('div', 'va-top'); t.appendChild(el('div', 'va-h', 'USERS'));
+    var tools = el('div', 'va-tools'); tools.appendChild(supportBtn()); tools.appendChild(btn('CLOSE', 'va-btn2', closeAdmin)); t.appendChild(tools); w.appendChild(t);
+    var tiles = el('div', 'va-tiles three'); w.appendChild(tiles);
     w.appendChild(btn('+ CREATE USER', 'va-btn va-full', function () { createForm(''); }));
-    var search = el('input', 'va-in'); search.id = 'vaSearch'; search.placeholder = 'Search Telegram ID, User ID, name...'; search.value = A.q; search.style.marginTop = '14px'; search.autocomplete = 'off'; w.appendChild(search);
+    var search = el('input', 'va-in'); search.id = 'vaSearch'; search.placeholder = 'Search Telegram ID, username or name...'; search.value = A.q; search.style.marginTop = '14px'; search.autocomplete = 'off'; w.appendChild(search);
     var chips = el('div', 'va-chips'); w.appendChild(chips);
+    var head = el('div', 'va-thead'); ['USER', 'TELEGRAM ID', 'REGISTERED', 'PAGES', 'VISITORS', 'JOININGS', 'STATUS'].forEach(function (h) { head.appendChild(el('div', '', h)); }); w.appendChild(head);
     var list = el('div'); list.id = 'vaList'; w.appendChild(list);
     w.appendChild(btn('ACTIVITY LOG', 'va-btn2 va-full', adminAudit));
 
@@ -246,24 +304,23 @@
 
     api('/api/admin/summary').then(function (d) {
       var s = d.summary; clear(tiles);
-      [['REGISTERED USERS', s.totalUsers], ['ACTIVE USERS', s.activeUsers], ['DISABLED USERS', s.disabledUsers], ['LANDING PAGES', s.totalLandingPages],
-       ['EXISTING, NO LOGIN YET', s.existingWithoutLogin], ['NOT LOGGED IN YET', s.pendingFirstLogin]].forEach(function (x) { var tl = el('div', 'va-tile'); tl.appendChild(el('b', '', String(x[1]))); tl.appendChild(el('span', '', x[0])); tiles.appendChild(tl); });
-      var h = el('div', 'va-note', 'Password hashing: ' + s.hashAlgorithm.toUpperCase()); w.insertBefore(h, w.lastChild);
+      [['REGISTERED USERS', s.totalUsers + s.existingWithoutLogin], ['LANDING PAGES', s.totalLandingPages], ['ACTIVE PAGES', s.activeLandingPages],
+       ['LOGIN ACCOUNTS', s.totalUsers], ['DISABLED', s.disabledUsers], ['NO LOGIN YET', s.existingWithoutLogin]].forEach(function (x) { var tl = el('div', 'va-tile'); tl.appendChild(el('b', '', String(x[1]))); tl.appendChild(el('span', '', x[0])); tiles.appendChild(tl); });
     }).catch(fail);
     load();
 
     function load() {
-      clear(list); list.appendChild(el('div', 'va-note', 'Loading...'));
+      clear(list); list.appendChild(el('div', 'va-note', 'Loading users...'));
       api('/api/admin/users?limit=100&filter=' + encodeURIComponent(A.filter) + '&q=' + encodeURIComponent(A.q)).then(function (d) {
         clear(list);
-        if (!d.users.length) { list.appendChild(el('div', 'va-note', 'No users found.')); return; }
+        if (!d.users.length) { list.appendChild(el('div', 'va-note', A.q || A.filter !== 'all' ? 'No users match your search.' : 'No users yet.')); return; }
         d.users.forEach(function (u) {
-          var b = el('button', 'va-user'); b.type = 'button';
-          var m = el('div', 'm'); m.appendChild(el('div', 'n', (u.name || (u.username ? '@' + u.username : 'Telegram ' + u.telegramId))));
-          m.appendChild(el('div', 's', 'ID ' + u.telegramId + (u.userId ? ' - ' + u.userId : '') + ' - ' + u.projectCount + ' pages · ' + u.totalVisitors + ' visitors · ' + u.totalClicks + ' clicks · ' + u.totalJoinings + ' join requests'));
-          b.appendChild(m);
-          var badge = !u.hasAccount ? ['nologin', 'NO LOGIN'] : u.status === 'disabled' ? ['disabled', 'DISABLED'] : u.pendingFirstLogin ? ['pending', 'NEW'] : ['active', 'ACTIVE'];
-          b.appendChild(el('span', 'va-badge ' + badge[0], badge[1]));
+          var b = el('button', 'va-urow'); b.type = 'button';
+          var c1 = el('div', 'c'); c1.appendChild(el('b', '', u.name || (u.username ? '@' + u.username : 'Telegram ' + u.telegramId))); c1.appendChild(el('small', '', u.username ? '@' + u.username : 'no username')); b.appendChild(c1);
+          var cells = [['TELEGRAM ID', u.telegramId], ['REGISTERED', u.registeredAt ? fmt(u.registeredAt).replace(/,.*$/, '') : '-'], ['PAGES', num(u.projectCount)], ['VISITORS', num(u.visitors)], ['JOININGS', num(u.joinings)]];
+          cells.forEach(function (x) { var c = el('div', 'c' + (x[0] === 'PAGES' || x[0] === 'VISITORS' || x[0] === 'JOININGS' ? ' num' : ''), x[1]); c.setAttribute('data-l', x[0]); b.appendChild(c); });
+          var badge = u.accountStatus === 'no_login' ? ['nologin', 'NO LOGIN'] : u.accountStatus === 'disabled' ? ['disabled', 'DISABLED'] : u.pendingFirstLogin ? ['pending', 'NEW'] : ['active', 'ACTIVE'];
+          var cs = el('div', 'c'); cs.setAttribute('data-l', 'STATUS'); cs.appendChild(el('span', 'va-badge ' + badge[0], badge[1])); b.appendChild(cs);
           b.addEventListener('click', function () { userDetail(u.telegramId); });
           list.appendChild(b);
         });
@@ -330,12 +387,14 @@
 
   // ----- user detail -----
   function userDetail(tgId) {
-    var w = page(); top(w, 'USER', adminHome); w.appendChild(el('div', 'va-note', 'Loading...'));
+    var w = page(true); top(w, 'USER', adminHome, 'USERS', true); w.appendChild(el('div', 'va-note', 'Loading...'));
     api('/api/admin/users/' + encodeURIComponent(tgId)).then(function (d) {
-      var i = d.identity, acc = i.account; clear(w); top(w, 'USER', adminHome);
+      var i = d.identity, acc = i.account; clear(w); top(w, 'USER', adminHome, 'USERS', true);
       var card = el('div', 'va-card'); w.appendChild(card);
+      card.appendChild(el('div', 'va-lbl', 'USER INFORMATION'));
       kv(card, 'Name', i.name || '-'); kv(card, 'Username', i.username ? '@' + i.username : '-'); kv(card, 'Telegram ID', i.telegramId);
-      kv(card, 'Landing pages', String(i.projectCount)); kv(card, 'Total unique visitors', String(i.totalVisitors)); kv(card, 'Total JOIN NOW clicks', String(i.totalClicks)); kv(card, 'Actual Telegram join requests', String(i.totalJoinings)); kv(card, 'Known to bot since', fmt(i.firstSeenAt));
+      kv(card, 'Registered', fmt(i.firstSeenAt || (acc && acc.createdAt))); kv(card, 'Account status', !acc ? 'NO LOGIN YET' : acc.status.toUpperCase() + (acc.locked ? ' (locked)' : ''));
+      var utiles = el('div', 'va-tiles four'); utiles.id = 'vaUserTiles'; w.appendChild(utiles);
       var lc = el('div', 'va-card'); w.appendChild(lc); lc.appendChild(el('div', 'va-lbl', 'LOGIN ACCOUNT'));
       if (!acc) {
         lc.appendChild(el('div', 'va-msg warn', 'No login account yet. This user cannot open the dashboard until you create one.'));
@@ -365,113 +424,179 @@
         });
         act.appendChild(del);
       }
-      var plist = el('div', 'va-card'); w.appendChild(plist); plist.appendChild(el('div', 'va-lbl', 'LANDING PAGES'));
-      plist.appendChild(el('div', 'va-note', 'Loading...'));
+      var plist = el('div'); w.appendChild(plist); plist.appendChild(el('div', 'va-h2', 'LANDING PAGES'));
+      plist.appendChild(el('div', 'va-note', 'Loading landing pages...'));
+      function tile(label, val, sub) { var tl = el('div', 'va-tile'); tl.appendChild(el('b', '', String(val))); tl.appendChild(el('span', '', label)); if (sub) tl.appendChild(el('small', '', sub)); return tl; }
       api('/api/admin/users/' + tgId + '/projects').then(function (p) {
-        clear(plist); plist.appendChild(el('div', 'va-lbl', 'LANDING PAGES'));
-        if (!p.projects.length) { plist.appendChild(el('div', 'va-note', 'No landing pages.')); return; }
+        clear(plist); plist.appendChild(el('div', 'va-h2', 'LANDING PAGES (' + p.projects.length + ')'));
+        var tt = { visitors: 0, clicks: 0, joinings: 0 };
+        p.projects.forEach(function (pr) { var x = pr.totals || {}; tt.visitors += x.visitors || 0; tt.clicks += x.clicks || 0; tt.joinings += x.joinings || 0; });
+        var ut = document.getElementById('vaUserTiles');
+        if (ut) { clear(ut); ut.appendChild(tile('LANDING PAGES', p.projects.length)); ut.appendChild(tile('VISITORS', tt.visitors)); ut.appendChild(tile('JOIN CLICKS', tt.clicks)); ut.appendChild(tile('JOININGS', tt.joinings)); }
+        if (!p.projects.length) { plist.appendChild(el('div', 'va-note', 'This user has not created any landing pages yet.')); return; }
         p.projects.forEach(function (pr) {
-          var b = el('button', 'va-user'); b.type = 'button'; var m = el('div', 'm');
-          m.appendChild(el('div', 'n', pr.displayName)); m.appendChild(el('div', 's', pr.id + ' - ' + (pr.joinRequests || 0) + ' joins')); b.appendChild(m);
+          var b = el('button', 'va-pm'); b.type = 'button'; var m = el('div', 'm'); var x = pr.totals || {};
+          m.appendChild(el('div', 'n', pr.displayName));
+          m.appendChild(el('div', 's', 'URL: ' + pr.pageUrl));
+          m.appendChild(el('div', 's', 'Channel: ' + (pr.channelTitle || pr.channelName) + (pr.channelUrl ? ' - ' + pr.channelUrl : '') + (pr.botUsername ? ' - bot @' + pr.botUsername : '')));
+          m.appendChild(el('div', 's', 'Created ' + fmt(pr.createdAt)));
+          m.appendChild(el('div', 't', (x.visitors || 0) + ' visitors - ' + (x.clicks || 0) + ' clicks - ' + (x.joinings || 0) + ' joinings'));
+          b.appendChild(m);
           b.appendChild(el('span', 'va-badge ' + (pr.status === 'active' ? 'active' : 'disabled'), pr.status.toUpperCase()));
           b.addEventListener('click', function () { projectDetail(pr.id, tgId); }); plist.appendChild(b);
         });
-      }).catch(function (e) { clear(plist); plist.appendChild(el('div', 'va-msg err', e.message)); });
-    }).catch(function (e) { clear(w); top(w, 'USER', adminHome); w.appendChild(el('div', 'va-msg err', e.message)); });
+      }).catch(function (e) { clear(plist); plist.appendChild(el('div', 'va-h2', 'LANDING PAGES')); plist.appendChild(el('div', 'va-msg err', e.message)); });
+    }).catch(function (e) { clear(w); top(w, 'USER', adminHome, 'USERS', true); w.appendChild(el('div', 'va-msg err', e.message)); });
   }
 
-  // ----- project detail -----
-  function projectDetail(id, tgId) {
-    var w = page(); top(w, 'LANDING PAGE', function () { userDetail(tgId); }); w.appendChild(el('div', 'va-note', 'Loading...'));
-    api('/api/admin/projects/' + encodeURIComponent(id)).then(function (d) {
-      var p = d.project, a = d.analytics || {}, t = a.totals || {}; clear(w); top(w, 'LANDING PAGE', function () { userDetail(tgId); });
-      var c = el('div', 'va-card'); w.appendChild(c);
-      kv(c, 'Name', p.displayName); kv(c, 'Page ID', p.id); kv(c, 'Owner Telegram ID', d.ownerTelegramId); kv(c, 'Status', p.status.toUpperCase()); kv(c, 'Design', p.templateKey);
-      kv(c, 'Channel', p.channelTitle || p.channelName); kv(c, 'Bot', p.botUsername ? '@' + p.botUsername : '-'); kv(c, 'Meta Pixel', p.pixelId + (p.hasCapiToken ? ' (CAPI token set)' : '')); kv(c, 'Created', fmt(p.createdAt));
-      var s = el('div', 'va-card'); w.appendChild(s); s.appendChild(el('div', 'va-lbl', 'ANALYTICS'));
-      if (!d.analytics) s.appendChild(el('div', 'va-msg warn', 'Analytics are temporarily unavailable for this page.'));
-      else {
-      kv(s, 'Page views (all time)', String(t.pageViews || 0)); kv(s, 'Unique visitors (all time)', String(t.uniqueVisitors || 0));
-      kv(s, 'JOIN NOW clicks (unique clickers)', String(t.joinClicks || 0)); kv(s, 'Total tracked click events', String(t.totalClicks || 0));
-      kv(s, 'Actual Telegram join requests', String(t.joinRequests || 0));
-      kv(s, 'Visitor-to-join-request conversion', a.rates && a.rates.conversionRate != null ? a.rates.conversionRate + '%' : '-');
-      kv(s, 'Join request / clicker rate', a.rates && a.rates.joinRequestRate != null ? a.rates.joinRequestRate + '%' : '-');
-      if (a.capi) {
-        kv(s, 'Meta CAPI sent', String(a.capi.sent || 0)); kv(s, 'Meta CAPI failed', String(a.capi.failed || 0));
-        kv(s, 'Meta CAPI pending retry', String(a.capi.pendingRetry || 0));
-      }
-      s.appendChild(el('div','va-note','Telegram join requests are recorded events. Confirmed channel membership is not independently available from this webhook.'));
-      if (a.breakdowns) {
-        var bd=el('div','va-card'); bd.appendChild(el('div','va-lbl','UTM / META CAMPAIGN BREAKDOWN')); s.appendChild(bd);
-        ['campaign','adset','ad','utm_source','utm_medium','utm_campaign','utm_content'].forEach(function(key){
-          var rows=a.breakdowns[key] || []; if (!rows.length) return;
-          bd.appendChild(el('div','va-lbl',key.replace(/_/g,' ').toUpperCase()));
-          rows.slice(0,8).forEach(function(x){
-            var label=x.name || x.key || '(not set)';
-            kv(bd,label,'Visits '+x.visits+' · Clicks '+x.clicks+' · Join requests '+x.joinRequests);
-          });
-        });
-      }
-      if (d.stats && d.stats.recentCapi && d.stats.recentCapi.length) {
-        var cap=el('div','va-card'); cap.appendChild(el('div','va-lbl','RECENT META CAPI EVENTS')); s.appendChild(cap);
-        d.stats.recentCapi.forEach(function(x){kv(cap,x.kind+' · '+(x.ok?'SUCCESS':'FAILED'),fmt(x.createdAt)+' · HTTP '+(x.httpStatus || '-'));});
-      }
-      }
-      var linkCard = el('div', 'va-card'); w.appendChild(linkCard); linkCard.appendChild(el('div', 'va-lbl', 'PUBLIC LINK'));
-      var l = el('div', 'va-cred'); l.appendChild(el('code', '', p.pageUrl)); l.appendChild(btn('COPY', '', function () { copy(p.pageUrl, 'Link'); })); linkCard.appendChild(l);
-      var daily = el('div', 'va-card'); w.appendChild(daily); daily.appendChild(el('div', 'va-lbl', 'DAILY ANALYTICS'));
-      var days = el('select', 'va-in'); days.style.marginBottom = '10px';
-      [['7','Last 7 days'],['30','Last 30 days'],['90','Last 90 days'],['365','Last 365 days']].forEach(function (x) { var o = el('option','',x[1]); o.value=x[0]; days.appendChild(o); });
-      daily.appendChild(days); var dailyOut = el('div','va-daily'); daily.appendChild(dailyOut);
-      function loadDaily() {
-        clear(dailyOut); dailyOut.appendChild(el('div','va-note','Loading daily analytics...'));
-        api('/api/admin/projects/' + encodeURIComponent(id) + '/daily?days=' + days.value).then(function (r) {
-          clear(dailyOut); if (!r.daily.length) { dailyOut.appendChild(el('div','va-note','No recorded events for this period.')); return; }
-          var table=el('table'), head=el('tr'); ['DATE','VIEWS','UNIQUE','CLICKS','JOIN REQUESTS'].forEach(function(x){head.appendChild(el('th','',x));});
-          var thead=el('thead'); thead.appendChild(head); table.appendChild(thead); var body=el('tbody');
-          r.daily.forEach(function(x){var tr=el('tr'); [x.day,x.pageViews,x.uniqueVisitors,x.joinClicks,x.joinRequests].forEach(function(v){tr.appendChild(el('td','',String(v)));});body.appendChild(tr);});
-          table.appendChild(body); dailyOut.appendChild(table);
-        }).catch(function(e){clear(dailyOut);dailyOut.appendChild(el('div','va-msg err',e.message));});
-      }
-      days.addEventListener('change',loadDaily); loadDaily();
+  // ----- project detail: overview, live page, edit, analytics -----
+  function pctTxt(v) { return v == null ? '-' : v + '%'; }
+  function tbl(headers, rows) {
+    var sc = el('div', 'va-scroll'), t = el('table', 'va-tbl'), hr = el('tr');
+    headers.forEach(function (h) { hr.appendChild(el('th', '', h)); }); var th = el('thead'); th.appendChild(hr); t.appendChild(th);
+    var tb = el('tbody'); rows.forEach(function (r) { var tr = el('tr'); r.forEach(function (c) { tr.appendChild(el('td', '', String(c))); }); tb.appendChild(tr); }); t.appendChild(tb); sc.appendChild(t); return sc;
+  }
+  function dayStr(d) { var x = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return x.toISOString().slice(0, 10); }
 
-      var edit = el('div','va-card'); w.appendChild(edit); edit.appendChild(el('div','va-lbl','EDIT LIVE LANDING PAGE SETTINGS'));
-      edit.appendChild(el('div','va-note','Changes are saved to the selected project in the database and immediately affect its public page. Bot tokens and channel numeric IDs are protected and cannot be changed here.'));
-      var editor=el('div','va-editor'); edit.appendChild(editor);
-      function field(label,key,value,wide) { var wrap=el('label',wide?'wide':'',label); var input=el('input'); input.value=value==null?'':String(value); input.name=key; wrap.appendChild(input); editor.appendChild(wrap); return input; }
-      var pageName=field('LANDING PAGE NAME','pageName',p.pageName || p.displayName);
-      var channelName=field('TELEGRAM CHANNEL NAME','channelName',p.channelName);
-      var channelUrl=field('CHANNEL URL','channelUrl',p.channelUrl || '');
-      var headline=field('HEADLINE','headline',p.headline || '',true);
-      var buttonText=field('JOIN BUTTON TEXT','buttonText',p.buttonText || 'JOIN NOW');
-      var imageUrl=field('IMAGE URL (HTTPS)','imageUrl',p.imageUrl || '',true);
-      var description=field('DESCRIPTION','description',p.content && p.content.description || '',true);
-      var subtitle=field('SUBTITLE','subtitle',p.content && p.content.subtitle || '',true);
-      var guidePoints=field('GUIDE POINTS (ONE PER LINE)','guidePoints',(p.content && p.content.guidePoints || []).join('\n'),true);
-      var pixelId=field('META PIXEL ID','pixelId',p.pixelId || '');
-      var template=el('label','','DESIGN TEMPLATE'); var templateSelect=el('select');
-      [['premium-dark','Premium Dark'],['modern-gradient','Modern Gradient'],['minimal-premium','Minimal Premium'],['neon-tech','Neon Tech']].forEach(function(x){var o=el('option','',x[1]);o.value=x[0];templateSelect.appendChild(o);});
-      templateSelect.value=p.templateKey; template.appendChild(templateSelect); editor.appendChild(template);
-      var accent=field('ACCENT COLOR (#HEX)','accent',p.theme && p.theme.accent || '#A6E639');
-      var bgWrap=el('label','','BACKGROUND STYLE'); var bgSelect=el('select');
-      [['template','Template default'],['midnight','Midnight'],['aurora','Aurora'],['sunset','Sunset'],['carbon','Carbon'],['royal','Royal']].forEach(function(x){var o=el('option','',x[1]);o.value=x[0];bgSelect.appendChild(o);});
-      bgSelect.value=p.theme && p.theme.bg || 'template'; bgWrap.appendChild(bgSelect); editor.appendChild(bgWrap);
-      var testCode=field('META TEST EVENT CODE','testEventCode',p.testEventCode || '');
-      edit.appendChild(btn('SAVE LIVE PAGE SETTINGS','va-btn va-full',function(){
-        var body={pageName:pageName.value,channelName:channelName.value,channelUrl:channelUrl.value,headline:headline.value,buttonText:buttonText.value,imageUrl:imageUrl.value,description:description.value,subtitle:subtitle.value,guidePoints:guidePoints.value,pixelId:pixelId.value,templateKey:templateSelect.value,testEventCode:testCode.value,theme:{accent:accent.value,bg:bgSelect.value}};
-        api('/api/admin/projects/'+encodeURIComponent(id),{method:'PATCH',body:body}).then(function(){toast('Live landing page updated','ok');projectDetail(id,tgId);}).catch(fail);
-      }));
-      var live=el('a','va-support','OPEN LIVE PUBLIC PAGE'); live.href=p.pageUrl; live.target='_blank'; live.rel='noopener noreferrer'; live.style.marginTop='10px'; live.style.display='inline-flex'; linkCard.appendChild(live);
-      var h = el('div', 'va-card'); w.appendChild(h); h.appendChild(el('div', 'va-lbl', 'RECENT HISTORY'));
-      if (!(d.history || []).length) h.appendChild(el('div', 'va-note', 'No events yet.'));
-      (d.history || []).slice(0, 15).forEach(function (x) { var r = el('div', 'va-log', String(x.type).replace(/_/g, ' ') + (x.campaignName ? ' - ' + x.campaignName : '')); r.appendChild(el('small', '', fmt(x.at))); h.appendChild(r); });
+  function projectDetail(id, tgId) {
+    var w = page(true); var back = function () { userDetail(tgId); };
+    top(w, 'LANDING PAGE', back, 'USER', true); w.appendChild(el('div', 'va-note', 'Loading...'));
+    api('/api/admin/projects/' + encodeURIComponent(id)).then(function (d) {
+      var p = d.project; clear(w); top(w, 'LANDING PAGE', back, 'USER', true);
       var on = p.status === 'active';
-      w.appendChild(btn(on ? 'PAUSE THIS PAGE' : 'ACTIVATE THIS PAGE', on ? 'va-danger va-full' : 'va-btn va-full', function () {
-        confirmBox((on ? 'Pause' : 'Activate') + ' this landing page? Visitors ' + (on ? 'will no longer be able to open it.' : 'will be able to open it again.'), function () {
-          api('/api/admin/projects/' + id + '/status', { method: 'POST', body: { status: on ? 'paused' : 'active' } }).then(function () { toast('Updated', 'ok'); projectDetail(id, tgId); }).catch(fail);
+
+      // ---- overview + live page ----
+      var c = el('div', 'va-card'); w.appendChild(c); c.appendChild(el('div', 'va-lbl', 'OVERVIEW'));
+      kv(c, 'Name', p.displayName); kv(c, 'Page ID', p.id); kv(c, 'Owner Telegram ID', d.ownerTelegramId);
+      var st = el('span', 'va-badge ' + (on ? 'active' : 'disabled'), p.status.toUpperCase()); var sr = el('div', 'va-kv'); sr.appendChild(el('span', '', 'Status')); sr.appendChild(st); c.appendChild(sr);
+      kv(c, 'Design', p.templateKey); kv(c, 'Button text', p.buttonText); kv(c, 'Channel', p.channelTitle || p.channelName); kv(c, 'Channel link', p.channelUrl || '-');
+      kv(c, 'Bot', p.botUsername ? '@' + p.botUsername : '-'); kv(c, 'Webhook', p.webhookConnected ? 'Connected' : 'Not connected');
+      kv(c, 'Meta Pixel', p.pixelId + (p.hasCapiToken ? ' (CAPI token saved)' : ' (no CAPI token)')); kv(c, 'Created', fmt(p.createdAt)); kv(c, 'Last updated', fmt(p.updatedAt));
+      var lk = el('div', 'va-kv'); lk.appendChild(el('span', '', 'Public URL')); lk.appendChild(extLink(p.pageUrl)); c.appendChild(lk);
+      var act = el('div', 'va-act'); c.appendChild(act);
+      var open = extLink(p.pageUrl + '?preview=1', 'OPEN LIVE PAGE', 'va-btn'); open.id = 'vaOpenLive'; act.appendChild(open);
+      act.appendChild(btn('COPY LINK', 'va-btn2', function () { copy(p.pageUrl, 'Link'); }));
+      act.appendChild(btn('COPY TRACKING LINK', 'va-btn2', function () { copy(p.trackingUrl, 'Tracking link'); }));
+      act.appendChild(btn(on ? 'DEACTIVATE PAGE' : 'ACTIVATE PAGE', on ? 'va-danger' : 'va-btn', function () {
+        confirmBox((on ? 'Deactivate' : 'Activate') + ' this landing page? Visitors ' + (on ? 'will no longer be able to open it.' : 'will be able to open it again.'), function () {
+          api('/api/admin/projects/' + id + '/status', { method: 'POST', body: { status: on ? 'paused' : 'active' } }).then(function () { toast(on ? 'Page deactivated' : 'Page activated', 'ok'); projectDetail(id, tgId); }).catch(fail);
         });
       }));
-    }).catch(function (e) { clear(w); top(w, 'LANDING PAGE', function () { userDetail(tgId); }); w.appendChild(el('div', 'va-msg err', e.message)); });
+      if (!on) c.appendChild(el('div', 'va-msg warn', 'This page is paused: its public URL currently shows "Page not available". The OPEN LIVE PAGE button uses preview mode (no tracking).'));
+      else c.appendChild(el('div', 'va-note', 'OPEN LIVE PAGE uses preview mode, so your visit is never counted in the analytics.'));
+
+      // ---- edit settings ----
+      var ed = el('div', 'va-card'); w.appendChild(ed); ed.appendChild(el('div', 'va-lbl', 'EDIT LANDING PAGE'));
+      var form = el('div'); ed.appendChild(form);
+      var DESIGNS = [['premium-dark', 'Premium Dark'], ['modern-gradient', 'Modern Gradient'], ['minimal-premium', 'Minimal Premium'], ['neon-tech', 'Neon Tech']];
+      var fields = {};
+      function field(key, label, value, opts) {
+        opts = opts || {}; form.appendChild(el('label', 'va-lbl', label));
+        var i;
+        if (opts.select) { i = el('select', 'va-in'); opts.select.forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; i.appendChild(op); }); i.value = value; }
+        else { i = el('input', 'va-in'); i.type = opts.type || 'text'; i.value = value || ''; i.autocomplete = 'off'; i.autocapitalize = 'off'; if (opts.ph) i.placeholder = opts.ph; if (opts.max) i.maxLength = opts.max; }
+        i.id = 'vaF_' + key; form.appendChild(i); fields[key] = { node: i, orig: value || '' };
+        if (opts.note) form.appendChild(el('div', 'va-note', opts.note)).style.textAlign = 'left';
+      }
+      field('pageName', 'PAGE NAME (INTERNAL)', p.pageName, { max: 60 });
+      field('channelName', 'CHANNEL NAME (SHOWN ON THE PAGE)', p.channelName, { max: 60 });
+      field('channelUrl', 'TELEGRAM CHANNEL LINK', p.channelUrl, { ph: 'https://t.me/yourchannel', max: 200 });
+      field('buttonText', 'BUTTON TEXT', p.buttonText, { max: 30 });
+      field('templateKey', 'DESIGN', p.templateKey, { select: DESIGNS });
+      var logoUp = p.hasUploadedLogo;
+      field('imageUrl', 'LOGO IMAGE URL (https://)', logoUp ? '' : p.imageUrl, { ph: logoUp ? 'An uploaded logo is in use - leave empty to keep it' : 'https://...', max: 500 });
+      field('pixelId', 'META PIXEL ID', p.pixelId, { max: 30 });
+      field('capiToken', 'NEW META CAPI TOKEN (OPTIONAL)', '', { type: 'password', ph: p.hasCapiToken ? 'Saved - leave empty to keep it' : 'Paste token', max: 700, note: 'Tokens are encrypted and never shown again. The bot token and channel ID cannot be changed here.' });
+      field('testEventCode', 'META TEST EVENT CODE', p.testEventCode, { max: 60 });
+      var emsg = el('div', 'va-msg err'); emsg.hidden = true; ed.appendChild(emsg);
+      var save = btn('SAVE CHANGES', 'va-btn va-full', function () {
+        var body = {}, changed = 0;
+        Object.keys(fields).forEach(function (k) { var v = fields[k].node.value.trim(); if (k === 'capiToken' ? v !== '' : (k === 'imageUrl' && logoUp && v === '') ? false : v !== String(fields[k].orig)) { body[k] = v; changed++; } });
+        if (!changed) { emsg.hidden = false; emsg.className = 'va-msg warn'; emsg.textContent = 'Nothing changed.'; return; }
+        save.disabled = true; save.textContent = 'SAVING...'; emsg.hidden = true;
+        api('/api/admin/projects/' + id, { method: 'PATCH', body: body }).then(function (r) {
+          toast('Saved to the live landing page', 'ok');
+          var np = r.project;
+          emsg.hidden = false; emsg.className = 'va-msg ok'; emsg.textContent = 'Saved.' + (r.warning ? ' ' + r.warning : '') + ' Checking the public page...';
+          verifyLive(np, emsg, function () { save.disabled = false; save.textContent = 'SAVE CHANGES'; setTimeout(function () { projectDetail(id, tgId); }, 1800); });
+        }).catch(function (e) { save.disabled = false; save.textContent = 'SAVE CHANGES'; emsg.hidden = false; emsg.className = 'va-msg err'; emsg.textContent = e.message; });
+      });
+      ed.appendChild(save);
+
+      // ---- analytics with date filter ----
+      var an = el('div'); w.appendChild(an); an.appendChild(el('div', 'va-h2', 'ANALYTICS'));
+      var chips = el('div', 'va-chips'); an.appendChild(chips);
+      var dates = el('div', 'va-dates'); an.appendChild(dates);
+      var fromI = el('input', 'va-in'); fromI.type = 'date'; fromI.id = 'vaFrom'; var toI = el('input', 'va-in'); toI.type = 'date'; toI.id = 'vaTo';
+      dates.appendChild(fromI); dates.appendChild(toI); dates.appendChild(btn('APPLY', 'va-btn2', function () { if (!fromI.value || !toI.value) return toast('Choose both dates', 'err'); preset = 'custom'; drawChips(); loadRange('from=' + fromI.value + '&to=' + toI.value); }));
+      var out = el('div'); out.id = 'vaRange'; an.appendChild(out);
+      var preset = '30';
+      var PRESETS = [['1', 'TODAY'], ['7', '7 DAYS'], ['30', '30 DAYS'], ['all', 'ALL TIME']];
+      function drawChips() { clear(chips); PRESETS.forEach(function (x) { chips.appendChild(btn(x[1], 'va-chip' + (preset === x[0] ? ' on' : ''), function () { preset = x[0]; drawChips(); runPreset(); })); }); }
+      function runPreset() {
+        if (preset === 'all') return loadRange('all=1');
+        var n = Number(preset), to = new Date(), from = new Date(Date.now() - (n - 1) * 86400000);
+        loadRange('from=' + dayStr(from) + '&to=' + dayStr(to));
+      }
+      function loadRange(qs) {
+        clear(out); out.appendChild(el('div', 'va-note', 'Loading analytics...'));
+        api('/api/admin/projects/' + encodeURIComponent(id) + '/analytics?' + qs).then(function (r) { drawRange(out, r.range, fromI, toI); })
+          .catch(function (e) { clear(out); out.appendChild(el('div', 'va-msg err', e.message)); });
+      }
+      drawChips(); runPreset();
+
+      // ---- all-time / historical ----
+      var hc = el('div', 'va-card'); w.appendChild(hc); hc.appendChild(el('div', 'va-lbl', 'HISTORICAL (ALL TIME)'));
+      if (!d.analytics) hc.appendChild(el('div', 'va-msg warn', 'All-time analytics are temporarily unavailable for this page.'));
+      else {
+        var t = d.analytics.totals || {}, rt = d.analytics.rates || {};
+        kv(hc, 'Page views', num(t.pageViews)); kv(hc, 'Unique visitors', num(t.uniqueVisitors)); kv(hc, 'JOIN NOW clicks (all taps)', num(t.totalClicks)); kv(hc, 'People who tapped JOIN NOW', num(t.joinClicks));
+        kv(hc, 'Telegram joinings', num(t.joinRequests)); kv(hc, 'Conversion rate', pctTxt(rt.conversionRate)); kv(hc, 'Clicked but did not join', num(t.clickedButLeft));
+        hc.appendChild(el('div', 'va-note', 'Confirmed channel membership is not measurable with join-request webhooks, so it is never shown or estimated.'));
+        var cp = d.analytics.capi || {};
+        kv(hc, 'Meta events sent / failed / pending', (cp.sent || 0) + ' / ' + (cp.failed || 0) + ' / ' + ((cp.pending || 0) + (cp.pendingRetry || 0)));
+      }
+      var h = el('div', 'va-card'); w.appendChild(h); h.appendChild(el('div', 'va-lbl', 'RECENT EVENTS'));
+      if (!(d.history || []).length) h.appendChild(el('div', 'va-note', 'No events yet.'));
+      (d.history || []).slice(0, 20).forEach(function (x) { var r = el('div', 'va-log', String(x.type).replace(/_/g, ' ') + (x.campaignName ? ' - ' + x.campaignName : '') + (x.capiStatus ? ' (Meta: ' + x.capiStatus + ')' : '')); r.appendChild(el('small', '', fmt(x.at))); h.appendChild(r); });
+    }).catch(function (e) { clear(w); top(w, 'LANDING PAGE', back, 'USER', true); w.appendChild(el('div', 'va-msg err', e.message)); });
+  }
+
+  function drawRange(out, r, fromI, toI) {
+    clear(out); fromI.value = r.from; toI.value = r.to;
+    var t = r.totals;
+    out.appendChild(el('div', 'va-note', r.from + ' to ' + r.to + ' (' + r.timezone + ')')).style.textAlign = 'left';
+    var tiles = el('div', 'va-tiles three'); out.appendChild(tiles);
+    function tile(label, val, sub) { var tl = el('div', 'va-tile'); tl.appendChild(el('b', '', String(val))); tl.appendChild(el('span', '', label)); if (sub) tl.appendChild(el('small', '', sub)); tiles.appendChild(tl); }
+    tile('PAGE VISITS', t.pageViews, 'Landing page views');
+    tile('UNIQUE VISITORS', t.uniqueVisitors, 'Distinct people');
+    tile('JOIN CLICKS', t.totalClicks, t.joinClickers + ' people tapped JOIN NOW');
+    tile('TELEGRAM JOININGS', t.telegramJoinings, 'Join requests via this page');
+    tile('CONVERSION RATE', pctTxt(r.rates.conversionRate), 'Joinings / unique visitors');
+    tile('META EVENTS SENT', r.metaEvents.sent, r.metaEvents.failed + ' failed, ' + (r.metaEvents.pending + r.metaEvents.pendingRetry) + ' pending, ' + r.metaEvents.skipped + ' skipped');
+    out.appendChild(el('div', 'va-note', r.definitions.telegramJoinings)).style.textAlign = 'left';
+    var dc = el('div', 'va-card'); out.appendChild(dc); dc.appendChild(el('div', 'va-lbl', 'DAILY'));
+    var rows = r.daily.slice().reverse().map(function (x) { return [x.day, x.pageViews, x.uniqueVisitors, x.totalClicks, x.telegramJoinings]; });
+    dc.appendChild(tbl(['DAY', 'VISITS', 'UNIQUE', 'CLICKS', 'JOININGS'], rows));
+    function bd(title, key) {
+      var arr = (r.breakdowns[key] || []).filter(function (x) { return x.visits || x.joinings || x.clicks; }); if (!arr.length) return;
+      var card = el('div', 'va-card'); out.appendChild(card); card.appendChild(el('div', 'va-lbl', title));
+      card.appendChild(tbl(['NAME', 'VISITS', 'CLICKS', 'JOININGS', 'CONV.'], arr.map(function (x) { return [x.key === '' ? '(none / direct)' : (x.name && x.name !== x.key ? x.name : x.key), x.visits, x.clicks, x.joinings, pctTxt(x.conversionRate)]; })));
+    }
+    bd('UTM CAMPAIGN', 'utm_campaign'); bd('UTM SOURCE', 'utm_source'); bd('UTM MEDIUM', 'utm_medium'); bd('UTM CONTENT', 'utm_content'); bd('AD CAMPAIGN', 'campaign'); bd('TRAFFIC TYPE', 'source_type');
+  }
+
+  // After an admin save: load the PUBLIC page (preview mode = no tracking) and confirm the new values are really on it.
+  function verifyLive(np, box, done) {
+    var path = '/p/' + encodeURIComponent(np.id) + '?preview=1';
+    if (np.status !== 'active') { box.className = 'va-msg warn'; box.textContent = 'Saved. The page is paused, so the public page is not visible to check.'; return done(); }
+    fetch(path, { cache: 'no-store' }).then(function (res) { return res.text().then(function (html) { return { ok: res.ok, html: html }; }); }).then(function (x) {
+      var doc = new DOMParser().parseFromString(x.html, 'text/html'), txt = (doc.body ? doc.body.textContent : '') || '';
+      var okBtn = txt.toUpperCase().indexOf(String(np.buttonText).toUpperCase()) >= 0, okName = txt.indexOf(np.channelName) >= 0;
+      if (x.ok && okBtn && okName) { box.className = 'va-msg ok'; box.textContent = 'Saved and verified: the public landing page now shows the updated content.'; }
+      else { box.className = 'va-msg warn'; box.textContent = 'Saved, but the public page did not show the new text yet. Open it and refresh to confirm.'; }
+      done();
+    }).catch(function () { box.className = 'va-msg warn'; box.textContent = 'Saved. Could not load the public page to double-check from here.'; done(); });
   }
 
   // ----- audit log -----

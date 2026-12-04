@@ -365,6 +365,81 @@ function shapeAnalytics(raw) {
     };
 }
 
+
+// ---------------- Admin date-range analytics (pure helpers, unit-tested) ----------------
+const RANGE_MAX_DAYS = 366;
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+function validDay(v) {
+    if (typeof v !== 'string' || !DAY_RE.test(v)) return false;
+    const d = new Date(v + 'T00:00:00Z');
+    return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+function dayDiff(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); }
+function addDays(day, n) { return new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
+// "today" in the analytics time zone, as YYYY-MM-DD
+function todayIn(tz, now) {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now || new Date()); }
+    catch (e) { return (now || new Date()).toISOString().slice(0, 10); }
+}
+// Returns { from, to } (inclusive days) or throws UserError. Missing "to" = today; missing "from" = to - 29 days (30-day window).
+// Pass all=1 to ask for everything since the page was created (still capped to RANGE_MAX_DAYS days for the daily table).
+function parseRange(query, tz, createdAt, now) {
+    const q = query || {};
+    const today = todayIn(tz, now);
+    let to = q.to === undefined || q.to === '' ? today : q.to;
+    if (!validDay(to)) bad('to', 'Invalid end date.');
+    if (to > today) to = today;
+    let from;
+    if (q.from === undefined || q.from === '') {
+        if (String(q.all) === '1') {
+            const created = createdAt ? todayIn(tz, new Date(createdAt)) : addDays(to, -(RANGE_MAX_DAYS - 1));
+            from = created > to ? to : created;
+            if (dayDiff(from, to) > RANGE_MAX_DAYS - 1) from = addDays(to, -(RANGE_MAX_DAYS - 1));
+        } else from = addDays(to, -29);
+    } else {
+        from = q.from;
+        if (!validDay(from)) bad('from', 'Invalid start date.');
+    }
+    if (from > to) bad('from', 'The start date must be before the end date.');
+    if (dayDiff(from, to) > RANGE_MAX_DAYS - 1) bad('from', 'Choose a range of at most ' + RANGE_MAX_DAYS + ' days.');
+    return { from, to };
+}
+// Pure: SQL rows -> response. Button clicks and Telegram join requests are kept strictly separate; nothing is estimated.
+function shapeRange(raw) {
+    const n = (x) => Number(x || 0);
+    const { from, to, tz, ev, jr, daily, breakdownRows } = raw;
+    const totals = {
+        pageViews: n(ev.page_views), uniqueVisitors: n(ev.unique_visitors), totalClicks: n(ev.join_clicks), joinClickers: n(ev.clickers),
+        telegramJoinings: n(jr.join_requests)
+    };
+    const metaEvents = { sent: n(jr.capi_sent), failed: n(jr.capi_failed), pendingRetry: n(jr.capi_pending_retry), pending: n(jr.capi_pending), skipped: n(jr.capi_skipped) };
+    const breakdowns = {};
+    Object.keys(breakdownRows || {}).forEach(key => {
+        const { a, b } = breakdownRows[key];
+        const map = new Map();
+        const row = (k) => { if (!map.has(k)) map.set(k, { key: k, name: '', visits: 0, clicks: 0, visitors: 0, joinings: 0 }); return map.get(k); };
+        a.forEach(r => { const o = row(r.k); o.name = o.name || r.name; o.visits = n(r.visits); o.clicks = n(r.clicks); o.visitors = n(r.visitors); });
+        b.forEach(r => { const o = row(r.k); o.name = o.name || r.name; o.joinings = n(r.joins); });
+        breakdowns[key] = [...map.values()].map(o => Object.assign(o, { unattributed: o.key === '', conversionRate: pct(o.joinings, o.visitors) }))
+            .sort((x, y) => (y.joinings - x.joinings) || (y.visits - x.visits)).slice(0, 50);
+    });
+    return {
+        from, to, timezone: tz, totals, metaEvents,
+        rates: { conversionRate: pct(totals.telegramJoinings, totals.uniqueVisitors), clickRate: pct(totals.joinClickers, totals.uniqueVisitors), joiningPerClickerRate: pct(totals.telegramJoinings, totals.joinClickers) },
+        rateDefinitions: {
+            conversionRate: 'Telegram joinings / unique visitors x 100',
+            clickRate: 'People who tapped JOIN NOW / unique visitors x 100',
+            joiningPerClickerRate: 'Telegram joinings / people who tapped JOIN NOW x 100 (a joining can come from a click on an earlier day)'
+        },
+        definitions: {
+            telegramJoinings: 'Join requests received by this page\'s bot through an invite link created by this landing page. A button click is never counted as a joining.',
+            totalClicks: 'Every tracked JOIN NOW tap (repeat taps included).'
+        },
+        daily: (daily || []).map(r => ({ day: r.day, pageViews: n(r.views), uniqueVisitors: n(r.visitors), totalClicks: n(r.clicks), telegramJoinings: n(r.joins) })),
+        breakdowns
+    };
+}
+
 function createPgStore(getPool) {
     const q = (text, params) => getPool().query(text, params);
     const one = async (text, params) => { const r = await q(text, params); return r.rows[0] || null; };
@@ -647,6 +722,70 @@ function createPgStore(getPool) {
             return { pages, series };
         },
 
+        // ---- Super Admin additions (read-only reports) ----
+        // One owner's pages with REAL per-page totals. visitors = distinct people with a tracked event; joinings = join_events rows.
+        async listOwnedWithTotals(ownerId) {
+            const r = await q(
+                `SELECT p.*,
+                        (SELECT COUNT(*) FROM join_events j WHERE j.project_id = p.id) AS total_joins,
+                        (SELECT COUNT(DISTINCT e.visitor_id) FROM track_events e WHERE e.project_id = p.id) AS total_visitors,
+                        (SELECT COUNT(*) FROM track_events e WHERE e.project_id = p.id AND e.kind = 'view') AS total_views,
+                        (SELECT COUNT(*) FROM track_events e WHERE e.project_id = p.id AND e.kind = 'click') AS total_clicks
+                 FROM projects p WHERE p.owner_telegram_id = $1 ORDER BY p.created_at DESC`, [ownerId]);
+            return r.rows;
+        },
+        // Analytics of ONE page for an inclusive day range (days are in the analytics time zone). Every query is filtered by project_id.
+        async getRangeAnalytics(projectId, tz, from, to) {
+            const IN_RANGE = `(created_at AT TIME ZONE $2::text)::date BETWEEN $3::date AND $4::date`;
+            const args = [projectId, tz, from, to];
+            const ev = await one(
+                `SELECT COUNT(*) FILTER (WHERE kind = 'view') AS page_views,
+                        COUNT(DISTINCT visitor_id) AS unique_visitors,
+                        COUNT(*) FILTER (WHERE kind = 'click') AS join_clicks,
+                        COUNT(DISTINCT visitor_id) FILTER (WHERE kind = 'click') AS clickers
+                 FROM track_events WHERE project_id = $1 AND ${IN_RANGE}`, args);
+            const jr = await one(
+                `SELECT COUNT(*) AS join_requests,
+                        COUNT(*) FILTER (WHERE status = 'sent') AS capi_sent,
+                        COUNT(*) FILTER (WHERE status = 'failed') AS capi_failed,
+                        COUNT(*) FILTER (WHERE status = 'pending_retry') AS capi_pending_retry,
+                        COUNT(*) FILTER (WHERE status = 'pending') AS capi_pending,
+                        COUNT(*) FILTER (WHERE status = 'skipped') AS capi_skipped
+                 FROM join_events WHERE project_id = $1 AND ${IN_RANGE}`, args);
+            const daily = (await q(
+                `SELECT to_char($3::date + g.n, 'YYYY-MM-DD') AS day,
+                        COALESCE(e.views, 0) AS views, COALESCE(e.visitors, 0) AS visitors, COALESCE(e.clicks, 0) AS clicks, COALESCE(j.joins, 0) AS joins
+                 FROM generate_series(0, ($4::date - $3::date)) AS g(n)
+                 LEFT JOIN (SELECT (created_at AT TIME ZONE $2::text)::date AS d,
+                                   COUNT(*) FILTER (WHERE kind = 'view') AS views, COUNT(DISTINCT visitor_id) AS visitors,
+                                   COUNT(*) FILTER (WHERE kind = 'click') AS clicks
+                            FROM track_events WHERE project_id = $1 AND ${IN_RANGE} GROUP BY 1) e ON e.d = ($3::date + g.n)
+                 LEFT JOIN (SELECT (created_at AT TIME ZONE $2::text)::date AS d, COUNT(*) AS joins
+                            FROM join_events WHERE project_id = $1 AND ${IN_RANGE} GROUP BY 1) j ON j.d = ($3::date + g.n)
+                 ORDER BY g.n`, args)).rows;
+            const breakdownRows = {};
+            for (const key of ['utm_campaign', 'utm_source', 'utm_medium', 'utm_content', 'campaign', 'source_type']) {
+                const [idc, namec] = BREAKDOWN_DIMS[key];     // column names come from a fixed whitelist, never from the request
+                const kExpr = namec ? `COALESCE(NULLIF(v.${idc},''), NULLIF(v.${namec},''), '')` : `COALESCE(NULLIF(v.${idc},''), '')`;
+                const nExpr = namec ? `COALESCE(MAX(NULLIF(v.${namec},'')), '')` : `''`;
+                const a = (await q(
+                    `SELECT ${kExpr} AS k, ${nExpr} AS name,
+                            COUNT(*) FILTER (WHERE e.kind = 'view') AS visits, COUNT(*) FILTER (WHERE e.kind = 'click') AS clicks,
+                            COUNT(DISTINCT e.visitor_id) AS visitors
+                     FROM track_events e JOIN visitors v ON v.id = e.visitor_id
+                     WHERE e.project_id = $1 AND (e.created_at AT TIME ZONE $2::text)::date BETWEEN $3::date AND $4::date GROUP BY 1`, args)).rows;
+                const jKey = namec
+                    ? `COALESCE(NULLIF(j.attribution->>'${idc}',''), NULLIF(j.attribution->>'${namec}',''), '')`
+                    : `COALESCE(NULLIF(j.attribution->>'${idc}',''), '')`;
+                const jn = namec ? `COALESCE(MAX(NULLIF(j.attribution->>'${namec}','')), '')` : `''`;
+                const b = (await q(
+                    `SELECT ${jKey} AS k, ${jn} AS name, COUNT(*) AS joins FROM join_events j
+                     WHERE j.project_id = $1 AND (j.created_at AT TIME ZONE $2::text)::date BETWEEN $3::date AND $4::date GROUP BY 1`, args)).rows;
+                breakdownRows[key] = { a, b };
+            }
+            return shapeRange({ from, to, tz, ev, jr, daily, breakdownRows });
+        },
+
         async getStats(projectId, days) {
             const totals = await one(
                 `SELECT COALESCE(SUM(page_views),0) AS page_views, COALESCE(SUM(join_clicks),0) AS join_clicks,
@@ -677,37 +816,6 @@ function createPgStore(getPool) {
                 attribution: attribution.map(a => ({ campaignId: a.campaign_id, campaignName: a.campaign_name, adsetId: a.adset_id, adsetName: a.adset_name, adId: a.ad_id, adName: a.ad_name, joins: Number(a.joins), sent: Number(a.sent) })),
                 recentCapi: recentCapi.map(c => ({ kind: c.kind, eventId: c.event_id, ok: c.ok, httpStatus: c.http_status, eventsReceived: c.events_received, fbtraceId: c.fbtrace_id, error: c.error_message, createdAt: c.created_at }))
             };
-        },
-        // Daily analytics are derived from the event tables, not estimated counters.
-        async getDailyStats(projectId, days) {
-            const nDays = Math.min(Math.max(Number(days) || 30, 1), 365);
-            const r = await q(
-                `SELECT TO_CHAR(d.day, 'YYYY-MM-DD') AS day,
-                        COALESCE(v.page_views, 0) AS page_views,
-                        COALESCE(v.unique_visitors, 0) AS unique_visitors,
-                        COALESCE(v.join_clicks, 0) AS join_clicks,
-                        COALESCE(j.join_requests, 0) AS join_requests
-                 FROM generate_series((NOW() AT TIME ZONE $3::text)::date - ($2::int - 1), (NOW() AT TIME ZONE $3::text)::date, INTERVAL '1 day') AS d(day)
-                 LEFT JOIN (
-                    SELECT (created_at AT TIME ZONE $3::text)::date AS day,
-                           COUNT(*) FILTER (WHERE kind = 'view') AS page_views,
-                           COUNT(DISTINCT visitor_id) AS unique_visitors,
-                           COUNT(*) FILTER (WHERE kind = 'click') AS join_clicks
-                    FROM track_events WHERE project_id = $1
-                      AND created_at >= (((NOW() AT TIME ZONE $3::text)::date - ($2::int - 1))::timestamp AT TIME ZONE $3::text)
-                    GROUP BY 1
-                 ) v ON v.day = d.day::date
-                 LEFT JOIN (
-                    SELECT (created_at AT TIME ZONE $3::text)::date AS day, COUNT(*) AS join_requests
-                    FROM join_events WHERE project_id = $1
-                      AND created_at >= (((NOW() AT TIME ZONE $3::text)::date - ($2::int - 1))::timestamp AT TIME ZONE $3::text)
-                    GROUP BY 1
-                 ) j ON j.day = d.day::date
-                 ORDER BY d.day`, [projectId, nDays, ANALYTICS_TZ]);
-            return r.rows.map(x => ({
-                day: x.day, pageViews: Number(x.page_views), uniqueVisitors: Number(x.unique_visitors),
-                joinClicks: Number(x.join_clicks), joinRequests: Number(x.join_requests)
-            }));
         }
     };
 }
@@ -785,6 +893,7 @@ function mount(app, ctx) {
             previewUrl: pageUrl(p) + '?preview=1',      // opens the page with ALL tracking switched off
             trackingUrl: buildTrackingUrl(pageUrl(p), p.public_id),
             joinRequests: p.total_joins !== undefined ? Number(p.total_joins) : undefined,
+            totals: p.total_visitors !== undefined ? { visitors: Number(p.total_visitors), pageViews: Number(p.total_views), clicks: Number(p.total_clicks), joinings: Number(p.total_joins) } : undefined,
             webhookConnected: !!p.webhook_set_at,
             createdAt: p.created_at,
             updatedAt: p.updated_at
@@ -1357,7 +1466,7 @@ function mount(app, ctx) {
             const tg = String(req.params.telegramId || '');
             if (!/^[1-9]\d{0,14}$/.test(tg)) throw new UserError('Invalid Telegram ID.', null, 400);
             res.set('Cache-Control', 'no-store');
-            const rows = await store.listOwned(tg);
+            const rows = await store.listOwnedWithTotals(tg);
             res.json({ ok: true, telegramId: tg, projects: rows.map(serialize) });
         }));
         app.get('/api/admin/projects/:id', adminOnly, handle(async (req, res) => {
@@ -1371,32 +1480,36 @@ function mount(app, ctx) {
             const history = await part(async () => mapHistory(await store.getHistory(p.id, 50)), []);
             res.json({ ok: true, project: serialize(p), ownerTelegramId: String(p.owner_telegram_id), stats, analytics, history, analyticsAvailable: !!analytics });
         }));
-        // Admin edits the real stored project. Only ordinary, non-secret settings are editable here.
-        // Bot credentials / channel numeric IDs are deliberately excluded: changing them requires re-verification.
+        // Date-filtered analytics of ONE page (inclusive days in the analytics time zone). Real rows only.
+        app.get('/api/admin/projects/:id/analytics', adminOnly, handle(async (req, res) => {
+            needDb();
+            const p = await adminProject(req);
+            const { from, to } = parseRange(req.query, ANALYTICS_TZ, p.created_at);
+            res.set('Cache-Control', 'no-store');
+            res.json({ ok: true, landingPageId: p.public_id, ownerTelegramId: String(p.owner_telegram_id), range: await store.getRangeAnalytics(p.id, ANALYTICS_TZ, from, to) });
+        }));
+        // Edit the REAL page (same validation as the owner's own edit). Ownership is kept; bot token / channel id are not editable
+        // here (same as for the owner). Secrets are never returned and never written to history or the audit log.
         app.patch('/api/admin/projects/:id', adminOnly, handle(async (req, res) => {
             needDb();
+            if (!secure.isEncryptionReady()) throw new UserError('Project tokens cannot be stored yet. The server owner must set TOKEN_ENCRYPTION_KEY.', null, 503);
             const p = await adminProject(req);
             const patch = validateProjectInput(req.body, true, ctx.findTemplate);
-            if (patch.capiToken) throw new UserError('CAPI credentials cannot be changed from this admin editor.', 'capiToken', 400);
             if (patch.turnstileEnabled && !turnstileReady) patch.turnstileEnabled = false;
             let pixel = null;
-            if (patch.pixelId !== undefined && patch.pixelId !== p.pixel_id) {
-                if (!p.capi_token_enc) throw new UserError('This page has no saved CAPI credential to verify the Pixel ID.', 'pixelId', 400);
-                const token = secure.decrypt(p.capi_token_enc);
-                pixel = await integ.checkPixel(patch.pixelId, token, { testEventCode: patch.testEventCode !== undefined ? patch.testEventCode : p.test_event_code });
+            if ((patch.pixelId !== undefined && patch.pixelId !== p.pixel_id) || patch.capiToken) {
+                const token = patch.capiToken || secure.decrypt(p.capi_token_enc);
+                pixel = await integ.checkPixel(patch.pixelId || p.pixel_id, token, { testEventCode: patch.testEventCode !== undefined ? patch.testEventCode : p.test_event_code });
+                if (patch.capiToken) patch.capiTokenEnc = secure.encrypt(patch.capiToken);
             }
+            delete patch.capiToken;
+            const fields = Object.keys(patch).filter(k => !/token/i.test(k));
+            if (patch.capiTokenEnc) fields.push('capi_token_changed');
             const row = await store.updateOwned(p.public_id, p.owner_telegram_id, patch);
-            await store.addHistory(p.id, 'updated', { fields: Object.keys(patch).filter(k => !/token/i.test(k)), by: 'admin' });
-            if (ctx.audit) await ctx.audit('admin_project_updated', { actor: req.tgUser.id, targetTg: p.owner_telegram_id, detail: { project: p.public_id, fields: Object.keys(patch).filter(k => !/token/i.test(k)) } });
+            await store.addHistory(p.id, 'updated', { fields, by: 'admin' });
+            if (ctx.audit) await ctx.audit('admin_project_edit', { actor: req.tgUser.id, targetTg: p.owner_telegram_id, detail: { project: p.public_id, fields: fields.join(',') } });
             res.set('Cache-Control', 'no-store');
             res.json({ ok: true, project: serialize(row), pixelVerified: pixel ? pixel.verified : undefined, warning: pixel && pixel.warning ? pixel.warning : undefined });
-        }));
-        app.get('/api/admin/projects/:id/daily', adminOnly, handle(async (req, res) => {
-            needDb();
-            const p = await adminProject(req);
-            const days = Math.min(Math.max(parseInt(req.query.days, 10) || 30, 1), 365);
-            res.set('Cache-Control', 'no-store');
-            res.json({ ok: true, days, daily: await store.getDailyStats(p.id, days) });
         }));
         app.post('/api/admin/projects/:id/status', adminOnly, handle(async (req, res) => {
             needDb();
@@ -1477,4 +1590,4 @@ function setup(app, deps) {
     };
 }
 
-module.exports = { mapHistory, classifySource, shapeAnalytics, setup, mount, normalizeAttribution, isBotUa, validateProjectInput, clientIp, createPgStore, buildTrackingUrl, pct, sniffImage };
+module.exports = { parseRange, shapeRange, validDay, mapHistory, classifySource, shapeAnalytics, setup, mount, normalizeAttribution, isBotUa, validateProjectInput, clientIp, createPgStore, buildTrackingUrl, pct, sniffImage };
