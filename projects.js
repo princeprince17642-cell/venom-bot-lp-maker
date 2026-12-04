@@ -1511,6 +1511,33 @@ function mount(app, ctx) {
             res.set('Cache-Control', 'no-store');
             res.json({ ok: true, project: serialize(row), pixelVerified: pixel ? pixel.verified : undefined, warning: pixel && pixel.warning ? pixel.warning : undefined });
         }));
+        // Super Admin only: reveal the saved credentials of one page ON DEMAND. They are never part of any list/detail response.
+        // Every reveal is written to the activity log (who, which page, when) -- never the token itself.
+        app.get('/api/admin/projects/:id/credentials', adminOnly, handle(async (req, res) => {
+            needDb();
+            if (!secure.isEncryptionReady()) throw new UserError('TOKEN_ENCRYPTION_KEY is not set on the server.', null, 503);
+            const p = await adminProject(req);
+            let botToken = '', capiToken = '';
+            try { botToken = p.bot_token_enc ? secure.decrypt(p.bot_token_enc) : ''; capiToken = p.capi_token_enc ? secure.decrypt(p.capi_token_enc) : ''; }
+            catch (e) { throw new UserError('Saved tokens could not be decrypted (is TOKEN_ENCRYPTION_KEY the same key they were saved with?).', null, 500); }
+            if (ctx.audit) await ctx.audit('admin_credentials_viewed', { actor: req.tgUser.id, targetTg: p.owner_telegram_id, detail: { project: p.public_id } });
+            res.set({ 'Cache-Control': 'no-store', Pragma: 'no-cache' });
+            res.json({ ok: true, landingPageId: p.public_id, ownerTelegramId: String(p.owner_telegram_id), botToken, botUsername: p.bot_username, capiToken, pixelId: p.pixel_id,
+                webhookSecret: null, webhookSecretNote: 'Stored only as a one-way hash, so it cannot be shown.' });
+        }));
+        // Live permission check of the page's bot / channel / webhook (same checks the owner can run).
+        app.post('/api/admin/projects/:id/check', adminOnly, handle(async (req, res) => {
+            needDb();
+            if (!secure.isEncryptionReady()) throw new UserError('TOKEN_ENCRYPTION_KEY is not set on the server.', null, 503);
+            const p = await adminProject(req);
+            const token = secure.decrypt(p.bot_token_enc);
+            let v = null, error = '';
+            try { v = await integ.verifyBotAndChannel(token, String(p.channel_id)); } catch (e) { error = e.message || 'Check failed'; }
+            let webhookOk = false, pending = 0, lastError = '';
+            try { const w = await integ.getWebhookInfo(token); webhookOk = w.url === `${baseUrl}/api/tg/${p.public_id}`; pending = w.pending_update_count || 0; lastError = w.last_error_message || ''; } catch (e) { /* ignore */ }
+            res.set('Cache-Control', 'no-store');
+            res.json({ ok: true, botOk: !!v, botUsername: v ? v.bot.username : p.bot_username, channelTitle: v ? v.chat.title : p.channel_title, isAdmin: !!(v && v.isAdmin), canInvite: !!(v && v.canInvite), webhookOk, pendingUpdates: pending, webhookError: lastError, error });
+        }));
         app.post('/api/admin/projects/:id/status', adminOnly, handle(async (req, res) => {
             needDb();
             const p = await adminProject(req);

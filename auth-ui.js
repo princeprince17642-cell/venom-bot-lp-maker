@@ -485,6 +485,33 @@
       if (!on) c.appendChild(el('div', 'va-msg warn', 'This page is paused: its public URL currently shows "Page not available". The OPEN LIVE PAGE button uses preview mode (no tracking).'));
       else c.appendChild(el('div', 'va-note', 'OPEN LIVE PAGE uses preview mode, so your visit is never counted in the analytics.'));
 
+      // ---- bot access & permissions (admin only; tokens are fetched on demand, never in the page payload) ----
+      var sc = el('div', 'va-card'); w.appendChild(sc); sc.appendChild(el('div', 'va-lbl', 'BOT ACCESS AND PERMISSIONS'));
+      var sbox = el('div'); sc.appendChild(sbox);
+      var sact = el('div', 'va-act'); sc.appendChild(sact);
+      sact.appendChild(btn('CHECK PERMISSIONS', 'va-btn2', function () {
+        clear(sbox); sbox.appendChild(el('div', 'va-note', 'Checking with Telegram...'));
+        api('/api/admin/projects/' + id + '/check', { method: 'POST', body: {} }).then(function (r) {
+          clear(sbox); kv(sbox, 'Bot reachable', r.botOk ? 'YES (@' + r.botUsername + ')' : 'NO'); kv(sbox, 'Channel', r.channelTitle || '-');
+          kv(sbox, 'Bot is channel admin', r.isAdmin ? 'YES' : 'NO'); kv(sbox, 'Can create invite links', r.canInvite ? 'YES' : 'NO');
+          kv(sbox, 'Webhook connected here', r.webhookOk ? 'YES' : 'NO'); kv(sbox, 'Pending updates', String(r.pendingUpdates));
+          if (r.webhookError) kv(sbox, 'Last webhook error', r.webhookError); if (r.error) sbox.appendChild(el('div', 'va-msg warn', r.error));
+        }).catch(function (e) { clear(sbox); sbox.appendChild(el('div', 'va-msg err', e.message)); });
+      }));
+      var hideTimer = null;
+      sact.appendChild(btn('REVEAL TOKENS', 'va-btn2', function () {
+        confirmBox('Show the saved bot token and Meta CAPI token of this page? This view is recorded in the activity log.', function () {
+          api('/api/admin/projects/' + id + '/credentials').then(function (r) {
+            clear(sbox); sbox.appendChild(el('div', 'va-msg warn', 'Private. Hides automatically in 30 seconds.'));
+            function row(label, val) { sbox.appendChild(el('div', 'va-lbl', label)); var c2 = el('div', 'va-cred'); c2.appendChild(el('code', '', val || '(not set)')); if (val) c2.appendChild(btn('COPY', '', function () { copy(val, label); })); sbox.appendChild(c2); }
+            row('BOT TOKEN', r.botToken); row('META CAPI TOKEN', r.capiToken); row('META PIXEL ID', r.pixelId);
+            sbox.appendChild(el('div', 'va-note', r.webhookSecretNote));
+            clearTimeout(hideTimer); hideTimer = setTimeout(function () { clear(sbox); r.botToken = ''; r.capiToken = ''; }, 30000);
+          }).catch(fail);
+        });
+      }));
+      sc.appendChild(el('div', 'va-note', 'User passwords are stored only as one-way hashes and can never be viewed. Use Reset Password on the user page instead.'));
+
       // ---- edit settings ----
       var ed = el('div', 'va-card'); w.appendChild(ed); ed.appendChild(el('div', 'va-lbl', 'EDIT LANDING PAGE'));
       var form = el('div'); ed.appendChild(form);

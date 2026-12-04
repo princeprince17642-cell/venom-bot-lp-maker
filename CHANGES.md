@@ -46,3 +46,8 @@ Linking an existing user = the login row shares the user's Telegram ID. On first
 | `test/` | `backend.test.js`, `ui.test.js` + test-only shims (express, pg) and screenshots. `npm test`, `npm run test:ui` |
 
 No database migration is needed. No new environment variable. Counting rule: **Telegram joinings = join requests received by the page's bot through an invite link created by that page.** A button click is never counted as a joining. Confirmed channel membership is not measurable with join-request webhooks and is never estimated.
+
+## Admin: bot access, tokens and permissions
+* `GET /api/admin/projects/:id/credentials` (Super Admin only): returns the page's saved bot token and Meta CAPI token on demand. Never part of any list/detail response; `Cache-Control: no-store`; every reveal is written to the activity log (no token in the log). The webhook secret is stored only as a hash and cannot be shown. Passwords are hashed and can never be viewed (use Reset Password).
+* `POST /api/admin/projects/:id/check` (Super Admin only): live bot / channel-admin / invite-link permission / webhook check.
+* UI: "BOT ACCESS AND PERMISSIONS" card on the landing page screen; tokens auto-hide after 30 seconds.
