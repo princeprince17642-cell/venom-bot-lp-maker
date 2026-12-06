@@ -68,3 +68,8 @@ No database migration is needed. No new environment variable. Counting rule: **T
 | `test/` | `npm test` (backend, 36 checks), `npm run test:ui` (browser, 28 checks; needs Playwright). Test-only shims, not used in production. |
 
 No database migration and no new environment variable. No existing table or row is touched.
+
+## VDE ADS badge
+`landing-templates.js` only (shared renderer, so preview, live page and downloaded HTML all get it): a small glowing pill
+`𝐀𝐃𝐒 𝐌𝐀𝐍𝐀𝐆𝐄𝐃 𝐁𝐘 " 𝐕𝐃𝐄 𝐀𝐃𝐒"` linking to https://t.me/+omBgv6JWQt44YzE9 (`target="_blank" rel="noopener noreferrer"`), placed directly above the unchanged `POWERED BY GDX STORE` line, on all 19 designs.
+Tests: `node test/backend.test.js`, `python3 test/vde_test.py <dir with rendered .html>`.

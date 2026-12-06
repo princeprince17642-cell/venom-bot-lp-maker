@@ -16,6 +16,9 @@ EXTRA_TEMPLATES.forEach(t => { EXTRA_BY_KEY[t.key] = t; });
 const LANDING_TEMPLATES = CLASSIC_TEMPLATES.concat(EXTRA_TEMPLATES.map(t => ({ key: t.key, name: t.name, tagline: t.tagline, accent: t.accent })));
 const BRAND_TEXT = 'ads setup by VENOM';
 const POWERED_TEXT = 'POWERED BY GDX STORE';
+// Small promo badge shown directly above the GDX line. Exact text (Unicode mathematical bold letters) and exact link.
+const VDE_TEXT = '𝐀𝐃𝐒 𝐌𝐀𝐍𝐀𝐆𝐄𝐃 𝐁𝐘 " 𝐕𝐃𝐄 𝐀𝐃𝐒"';
+const VDE_URL = 'https://t.me/+omBgv6JWQt44YzE9';
 
 const SAMPLE = {
     name: 'Your Community',
@@ -74,6 +77,12 @@ svg{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
 :where(button.btn){border:0;cursor:pointer;font-family:inherit;text-transform:none;-webkit-appearance:none;appearance:none}
 .venom-brand{display:block;margin-top:14px;padding:0 0 4px;text-align:center;font:500 10.5px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.14em;text-transform:none;opacity:.6;pointer-events:none;user-select:none}
 @keyframes gdxglow{0%,100%{text-shadow:0 0 6px var(--gl,#fff),0 0 16px var(--gl2,var(--gl,#fff)),0 0 30px var(--gl2,var(--gl,#fff))}50%{text-shadow:0 0 10px var(--gl,#fff),0 0 26px var(--gl2,var(--gl,#fff)),0 0 52px var(--gl2,var(--gl,#fff)),0 0 80px var(--gl2,var(--gl,#fff))}}
+.vde-wrap{display:flex;justify-content:center;margin:14px 0 0;padding:0 12px}
+.vde-btn{display:inline-flex;align-items:center;justify-content:center;max-width:100%;padding:7px 16px;border-radius:999px;border:1px solid var(--gl2,rgba(255,255,255,.5));background:var(--vb-bg,linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.04)));color:var(--gl,#fff);font:400 11px/1.3 system-ui,-apple-system,'Segoe UI','Segoe UI Symbol','Noto Sans Math','Apple Symbols',sans-serif;font-synthesis:none;letter-spacing:.06em;text-align:center;text-decoration:none;white-space:nowrap;box-shadow:0 0 12px -2px var(--gl2,rgba(255,255,255,.5)),inset 0 0 10px -6px var(--gl2,rgba(255,255,255,.5));-webkit-tap-highlight-color:transparent;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;animation:vdeglow 3s ease-in-out infinite}
+.vde-btn:active{transform:scale(.96);filter:brightness(1.2)}
+.vde-btn:focus-visible{outline:2px solid var(--gl,#fff);outline-offset:3px}
+@media(hover:hover){.vde-btn:hover{transform:translateY(-1px) scale(1.04);box-shadow:0 0 22px 0 var(--gl2,rgba(255,255,255,.7)),inset 0 0 12px -4px var(--gl2,rgba(255,255,255,.7));filter:brightness(1.12)}}
+@keyframes vdeglow{0%,100%{box-shadow:0 0 10px -2px var(--gl2,rgba(255,255,255,.5)),inset 0 0 10px -6px var(--gl2,rgba(255,255,255,.5))}50%{box-shadow:0 0 20px -1px var(--gl2,rgba(255,255,255,.7)),inset 0 0 12px -5px var(--gl2,rgba(255,255,255,.7))}}
 .gdx-brand{display:block;margin:10px auto 0;padding:0 0 10px;text-align:center;font:800 12.5px/1.3 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--gl,#fff);animation:gdxglow 2.4s ease-in-out infinite;user-select:none}
 `;
 
@@ -196,7 +205,7 @@ h1{margin:20px 0 12px;font-size:clamp(28px,9vw,46px);font-weight:700;letter-spac
 const CLASSIC_BRAND_CSS = {
     'premium-dark': '.venom-brand{color:#8a846f;opacity:.85}body.t-premium-dark{--gl:#fff1a8;--gl2:#d4af37}',
     'modern-gradient': '.venom-brand{color:#fff;opacity:.62}body.t-modern-gradient{--gl:#fff;--gl2:#f0abfc}',
-    'minimal-premium': '.venom-brand{color:#9a968b;text-align:left;opacity:.9}.gdx-brand{text-align:left;margin-left:0}body.t-minimal-premium{--gl:#7a5a00;--gl2:#f6c945}',
+    'minimal-premium': '.venom-brand{color:#9a968b;text-align:left;opacity:.9}.gdx-brand{text-align:left;margin-left:0}body.t-minimal-premium{--gl:#7a5a00;--gl2:#d9a91c;--vb-bg:linear-gradient(135deg,#fffbe8,#f3e4a6)}.vde-wrap{justify-content:flex-start;padding-left:0}',
     'neon-tech': '.venom-brand{color:#4f7a89;opacity:.9}body.t-neon-tech{--gl:#00e5ff;--gl2:#ff2bd6}'
 };
 
@@ -222,7 +231,7 @@ function renderLandingTemplate(key, input, opts) {
 
     const extra = EXTRA_BY_KEY[key] || null;
     const layout = extra ? extra.layout : 'classic';
-    const brand = `<div class="venom-brand">${BRAND_TEXT}</div><div class="gdx-brand">${POWERED_TEXT}</div>`;
+    const brand = `<div class="venom-brand">${BRAND_TEXT}</div><div class="vde-wrap"><a class="vde-btn" href="${VDE_URL}" target="_blank" rel="noopener noreferrer">${VDE_TEXT}</a></div><div class="gdx-brand">${POWERED_TEXT}</div>`;
     const P = {
         emblem: `<div class="emblem">${emblem}</div>`,
         cname: `<div class="cname">${esc(d.name)}</div>`,
