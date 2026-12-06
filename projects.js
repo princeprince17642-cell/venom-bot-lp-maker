@@ -177,7 +177,7 @@ function validateProjectInput(body, partial, findTemplate) {
 
     if (need('templateKey')) {
         const t = clean(b.templateKey, 40);
-        if (!TEMPLATE_KEYS.includes(t) || (findTemplate && !findTemplate(t))) bad('templateKey', 'Please choose one of the four designs.');
+        if (!TEMPLATE_KEYS.includes(t) || (findTemplate && !findTemplate(t))) bad('templateKey', 'Please choose one of the available designs.');
         out.templateKey = t;
     }
     if (!partial) {
@@ -723,6 +723,31 @@ function createPgStore(getPool) {
         },
 
         // ---- Super Admin additions (read-only reports) ----
+        // Every page of every user, searchable. Read-only. No secrets are selected into the response by serialize().
+        async listAll(o) {
+            const params = []; const add = (v) => { params.push(v); return '$' + params.length; };
+            const where = [];
+            if (o.q) {
+                const like = add('%' + String(o.q).toLowerCase().replace(/[\\%_]/g, (m) => '\\' + m) + '%');
+                where.push(`(LOWER(COALESCE(p.page_name,'')) LIKE ${like} ESCAPE '\\' OR LOWER(p.channel_name) LIKE ${like} ESCAPE '\\'
+                    OR LOWER(COALESCE(p.channel_title,'')) LIKE ${like} ESCAPE '\\' OR LOWER(COALESCE(p.channel_url,'')) LIKE ${like} ESCAPE '\\'
+                    OR p.public_id LIKE ${like} ESCAPE '\\' OR CAST(p.owner_telegram_id AS TEXT) LIKE ${like} ESCAPE '\\'
+                    OR LOWER(COALESCE(u.username,'')) LIKE ${like} ESCAPE '\\')`);
+            }
+            if (o.status) where.push(`p.status = ${add(o.status)}`);
+            if (o.template) where.push(`p.template_key = ${add(o.template)}`);
+            const W = where.length ? 'WHERE ' + where.join(' AND ') : '';
+            const FROM = `FROM projects p LEFT JOIN users u ON u.telegram_id = p.owner_telegram_id`;
+            const total = Number((await one(`SELECT COUNT(*) AS c ${FROM} ${W}`, params)).c);
+            const lp = add(o.limit), op = add(o.offset);
+            const r = await q(`SELECT p.*, u.username AS owner_username, TRIM(COALESCE(u.first_name,'') || ' ' || COALESCE(u.last_name,'')) AS owner_name
+                               ${FROM} ${W} ORDER BY p.created_at DESC, p.id DESC LIMIT ${lp} OFFSET ${op}`, params);
+            return { total, rows: r.rows };
+        },
+        async listOrdersFor(ownerId) {
+            const r = await q(`SELECT id, service_name, amount, status, note, created_at FROM orders WHERE telegram_id = $1 ORDER BY created_at DESC, id DESC LIMIT 100`, [ownerId]);
+            return r.rows;
+        },
         // One owner's pages with REAL per-page totals. visitors = distinct people with a tracked event; joinings = join_events rows.
         async listOwnedWithTotals(ownerId) {
             const r = await q(
@@ -1537,6 +1562,76 @@ function mount(app, ctx) {
             try { const w = await integ.getWebhookInfo(token); webhookOk = w.url === `${baseUrl}/api/tg/${p.public_id}`; pending = w.pending_update_count || 0; lastError = w.last_error_message || ''; } catch (e) { /* ignore */ }
             res.set('Cache-Control', 'no-store');
             res.json({ ok: true, botOk: !!v, botUsername: v ? v.bot.username : p.bot_username, channelTitle: v ? v.chat.title : p.channel_title, isAdmin: !!(v && v.isAdmin), canInvite: !!(v && v.canInvite), webhookOk, pendingUpdates: pending, webhookError: lastError, error });
+        }));
+        // All landing pages of all users: search + filters + paging (Super Admin only; never contains tokens).
+        app.get('/api/admin/projects', adminOnly, handle(async (req, res) => {
+            needDb();
+            const status = ['active', 'paused'].includes(req.query.status) ? req.query.status : '';
+            const tpl = clean(req.query.template, 40);
+            const template = tpl && ctx.findTemplate && ctx.findTemplate(tpl) ? tpl : '';
+            const q = clean(req.query.q, 64);
+            const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 25, 1), 100);
+            const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+            const out = await store.listAll({ q, status, template, limit, offset });
+            res.set('Cache-Control', 'no-store');
+            res.json({ ok: true, total: out.total, limit, offset, projects: out.rows.map(r => Object.assign(serialize(r), {
+                ownerTelegramId: String(r.owner_telegram_id), ownerUsername: r.owner_username || '', ownerName: r.owner_name || '' })) });
+        }));
+        // Orders of one user (read-only). A missing orders table never breaks the dashboard.
+        app.get('/api/admin/users/:telegramId/orders', adminOnly, handle(async (req, res) => {
+            needDb();
+            const tg = String(req.params.telegramId || '');
+            if (!/^[1-9]\d{0,14}$/.test(tg)) throw new UserError('Invalid Telegram ID.', null, 400);
+            let rows = [], available = true;
+            try { rows = await store.listOrdersFor(tg); } catch (e) { available = false; }
+            res.set('Cache-Control', 'no-store');
+            res.json({ ok: true, telegramId: tg, available, orders: rows.map(o => ({ id: String(o.id), service: o.service_name, amount: Number(o.amount), status: o.status, note: o.note || '', createdAt: o.created_at })) });
+        }));
+        // Preview UNSAVED edits exactly as visitors would see them (same renderer, tracking off, nothing is saved).
+        app.post('/api/admin/projects/:id/preview', adminOnly, handle(async (req, res) => {
+            needDb();
+            const p = await adminProject(req);
+            const b = req.body || {};
+            const pick = {};
+            ['templateKey', 'channelName', 'buttonText', 'imageUrl'].forEach(k => { if (b[k] !== undefined) pick[k] = b[k]; });
+            const v = validateProjectInput(pick, true, ctx.findTemplate);
+            const draft = Object.assign({}, p);
+            if (v.templateKey !== undefined) draft.template_key = v.templateKey;
+            if (v.channelName !== undefined) draft.channel_name = v.channelName;
+            if (v.buttonText !== undefined) draft.button_text = v.buttonText;
+            if (v.imageUrl !== undefined) draft.image_url = v.imageUrl;
+            res.set('Cache-Control', 'no-store');
+            res.json({ ok: true, html: renderProjectPage(draft, { apiBase: '', preview: true }) });
+        }));
+        // Replace / remove the logo of ANY page (same rules as the owner's upload: PNG/JPEG/WebP, max 1 MB).
+        app.post('/api/admin/projects/:id/logo', adminOnly, rawLogo, handle(async (req, res) => {
+            needDb();
+            const p = await adminProject(req);
+            const now = Date.now();
+            const hits = (uploadHits.get('admin:' + req.tgUser.id) || []).filter(t => now - t < 60000);
+            if (hits.length >= 30) throw new UserError('Too many uploads. Please wait a minute.', 'logo', 429);
+            hits.push(now); uploadHits.set('admin:' + req.tgUser.id, hits);
+            const buf = req.body;
+            if (!Buffer.isBuffer(buf) || !buf.length) throw new UserError('Choose an image file (PNG, JPG or WebP).', 'logo');
+            if (buf.length > LOGO_MAX_BYTES) throw new UserError('The logo is too large. Maximum size is 1 MB.', 'logo', 413);
+            const mime = sniffImage(buf);
+            if (!mime) throw new UserError('This file is not a PNG, JPG or WebP image.', 'logo');
+            await store.saveLogo(p.id, mime, buf);
+            const row = await store.updateOwned(p.public_id, p.owner_telegram_id, { imageUrl: `/p/${p.public_id}/logo?v=${Date.now()}` });
+            await store.addHistory(p.id, 'updated', { fields: ['logo'], by: 'admin' });
+            if (ctx.audit) await ctx.audit('admin_project_logo', { actor: req.tgUser.id, targetTg: p.owner_telegram_id, detail: { project: p.public_id, action: 'upload' } });
+            res.set('Cache-Control', 'no-store');
+            res.json({ ok: true, project: serialize(row) });
+        }));
+        app.delete('/api/admin/projects/:id/logo', adminOnly, handle(async (req, res) => {
+            needDb();
+            const p = await adminProject(req);
+            await store.deleteLogo(p.id);
+            const row = await store.updateOwned(p.public_id, p.owner_telegram_id, { imageUrl: '' });
+            await store.addHistory(p.id, 'updated', { fields: ['logo_removed'], by: 'admin' });
+            if (ctx.audit) await ctx.audit('admin_project_logo', { actor: req.tgUser.id, targetTg: p.owner_telegram_id, detail: { project: p.public_id, action: 'remove' } });
+            res.set('Cache-Control', 'no-store');
+            res.json({ ok: true, project: serialize(row) });
         }));
         app.post('/api/admin/projects/:id/status', adminOnly, handle(async (req, res) => {
             needDb();

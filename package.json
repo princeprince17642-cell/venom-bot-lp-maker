@@ -1,13 +1,13 @@
 {
   "name": "venom-landing-page-bot",
   "version": "1.1.0",
-  "description": "Venom Landing Page Bot — client landing-page builder and orders",
+  "description": "Venom Landing Page Bot \u2014 client landing-page builder and orders",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "auth:report": "node scripts/auth-migration-report.js",
     "test": "node test/backend.test.js",
-    "test:ui": "node test/ui.test.js"
+    "test:ui": "sh test/run-ui.sh"
   },
   "dependencies": {
     "express": "^4.19.2",

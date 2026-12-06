@@ -1,12 +1,20 @@
 // landing-templates.js
 // Four "JOIN OUR COMMUNITY" landing page designs. Pure HTML + CSS (no scripts).
 
-const LANDING_TEMPLATES = [
+const { EXTRA_TEMPLATES, NT_BASE } = require('./landing-templates-extra');
+
+// The four original designs come first and are unchanged. The extra designs are appended after them.
+const CLASSIC_TEMPLATES = [
     { key: 'premium-dark',    name: 'Premium Dark',    tagline: 'Elegant black and gold luxury look' },
     { key: 'modern-gradient', name: 'Modern Gradient', tagline: 'Vibrant colors with glass cards' },
     { key: 'minimal-premium', name: 'Minimal Premium', tagline: 'Clean, light and refined' },
     { key: 'neon-tech',       name: 'Neon Tech',       tagline: 'Futuristic glowing neon style' }
 ];
+const EXTRA_BY_KEY = {};
+EXTRA_TEMPLATES.forEach(t => { EXTRA_BY_KEY[t.key] = t; });
+// Public list (name + tagline + accent only; the CSS stays on the server).
+const LANDING_TEMPLATES = CLASSIC_TEMPLATES.concat(EXTRA_TEMPLATES.map(t => ({ key: t.key, name: t.name, tagline: t.tagline, accent: t.accent })));
+const BRAND_TEXT = 'ads setup by VENOM';
 
 const SAMPLE = {
     name: 'Your Community',
@@ -63,6 +71,7 @@ svg{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
 .emblem{overflow:hidden}
 .emblem img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 :where(button.btn){border:0;cursor:pointer;font-family:inherit;text-transform:none;-webkit-appearance:none;appearance:none}
+.venom-brand{display:block;margin-top:14px;padding:0 0 4px;text-align:center;font:500 10.5px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.14em;text-transform:none;opacity:.6;pointer-events:none;user-select:none}
 `;
 
 // Extra CSS used only by the live (published) page: spinner, hint, toast. Never affects the look of the design.
@@ -180,6 +189,14 @@ h1{margin:20px 0 12px;font-size:clamp(28px,9vw,46px);font-weight:700;letter-spac
 `
 };
 
+// Small, subtle branding colours that match each original design.
+const CLASSIC_BRAND_CSS = {
+    'premium-dark': '.venom-brand{color:#8a846f;opacity:.85}',
+    'modern-gradient': '.venom-brand{color:#fff;opacity:.62}',
+    'minimal-premium': '.venom-brand{color:#9a968b;text-align:left;opacity:.9}',
+    'neon-tech': '.venom-brand{color:#4f7a89;opacity:.9}'
+};
+
 // ONE renderer for everything: the preview iframe, ?preview=1 and the real published page.
 //   input: name, logoUrl, button, ... (content)         opts.live: { head, bodyEnd, afterButton } turns the JOIN button into a tracked <button data-join>
 function renderLandingTemplate(key, input, opts) {
@@ -200,19 +217,52 @@ function renderLandingTemplate(key, input, opts) {
         `<div class="feat"><i>${ICONS[i % ICONS.length]}</i><div><b>${esc(f.title)}</b><span>${esc(f.text)}</span></div></div>`
     ).join('');
 
-    const body = `
+    const extra = EXTRA_BY_KEY[key] || null;
+    const layout = extra ? extra.layout : 'classic';
+    const brand = `<div class="venom-brand">${BRAND_TEXT}</div>`;
+    const P = {
+        emblem: `<div class="emblem">${emblem}</div>`,
+        cname: `<div class="cname">${esc(d.name)}</div>`,
+        badge: `<div class="badge">${esc(d.badge)}</div>`,
+        h1: `<h1>${esc(d.headline)}</h1>`,
+        sub: `<p class="sub">${esc(d.sub)}</p>`,
+        btn: joinBtn,
+        feats: `<div class="feats">${feats}</div>`
+    };
+
+    let body;
+    if (layout === 'classic') {
+        // The four original designs: markup unchanged, only the VENOM line is added at the very bottom.
+        body = `
 <div class="bg"></div>
 <main class="wrap">
-  <div class="emblem">${emblem}</div>
-  <div class="cname">${esc(d.name)}</div>
-  <div class="badge">${esc(d.badge)}</div>
-  <h1>${esc(d.headline)}</h1>
-  <p class="sub">${esc(d.sub)}</p>
+  ${P.emblem}
+  ${P.cname}
+  ${P.badge}
+  ${P.h1}
+  ${P.sub}
   ${joinBtn}
   <div class="divider"></div>
-  <div class="feats">${feats}</div>
+  ${P.feats}
   <div class="foot">${esc(d.name)} &middot; POWERED BY VENOM LANDING PAGE BOT</div>
+  ${brand}
 </main>`;
+    } else if (layout === 'card') {
+        body = `<div class="bg"></div><main class="wrap"><section class="card">${P.emblem}${P.cname}${P.badge}${P.h1}${P.sub}${P.btn}${P.feats}</section>${brand}</main>`;
+    } else if (layout === 'hero') {
+        body = `<div class="bg"></div><header class="hero">${P.emblem}${P.cname}${P.badge}</header><main class="wrap"><section class="sheet">${P.h1}${P.sub}${P.btn}${P.feats}</section>${brand}</main>`;
+    } else if (layout === 'split') {
+        body = `<div class="bg"></div><main class="wrap"><div class="cols"><div class="side">${P.emblem}${P.cname}${P.badge}${P.h1}${P.sub}${P.btn}</div>${P.feats}</div>${brand}</main>`;
+    } else if (layout === 'bio') {
+        body = `<div class="bg"></div><main class="wrap">${P.emblem}${P.cname}${P.badge}${P.sub}${P.btn}${P.feats}${brand}</main>`;
+    } else {   // focus
+        body = `<div class="bg"></div><main class="wrap">${P.emblem}${P.cname}${P.h1}${P.sub}${P.btn}${P.badge}${brand}</main>`;
+    }
+
+    const css = extra
+        ? BASE_CSS + NT_BASE + extra.css
+        : BASE_CSS + THEMES[key] + RESP_CSS + (CLASSIC_BRAND_CSS[key] || '');
+    const bodyClass = extra ? `t-${esc(key)} nt l-${layout}` : `t-${esc(key)}`;
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -221,11 +271,11 @@ function renderLandingTemplate(key, input, opts) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${live ? esc(d.name) : esc(d.headline) + ' - ' + esc(tpl.name)}</title>
 ${live ? '<meta name="robots" content="noindex">' : ''}
-<style>${BASE_CSS}${THEMES[key]}${RESP_CSS}${live ? LIVE_CSS : ''}</style>
+<style>${css}${live ? LIVE_CSS : ''}</style>
 ${live && live.head ? live.head : ''}
 </head>
-<body class="t-${esc(key)}">${body}${live && live.bodyEnd ? live.bodyEnd : ''}</body>
+<body class="${bodyClass}">${body}${live && live.bodyEnd ? live.bodyEnd : ''}</body>
 </html>`;
 }
 
-module.exports = { LANDING_TEMPLATES, findTemplate, renderLandingTemplate, safeImg };
+module.exports = { LANDING_TEMPLATES, findTemplate, renderLandingTemplate, safeImg, BRAND_TEXT };

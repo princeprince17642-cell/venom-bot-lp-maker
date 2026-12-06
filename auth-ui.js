@@ -33,7 +33,8 @@
     opts = opts || {};
     var headers = { 'X-Telegram-Init-Data': tg ? tg.initData : '' };
     var init = { method: opts.method || 'GET', headers: headers, credentials: 'same-origin' };
-    if (opts.body !== undefined) { headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.body); }
+    if (opts.raw) { headers['Content-Type'] = opts.raw.type; init.body = opts.raw; }
+    else if (opts.body !== undefined) { headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.body); }
     return fetch(path, init).then(function (res) {
       return res.json().then(function (d) {
         if (!res.ok || d.ok === false) { var e = new Error(d.error || 'Request failed'); e.status = res.status; e.code = d.code; e.field = d.field; throw e; }
@@ -295,6 +296,7 @@
     var chips = el('div', 'va-chips'); w.appendChild(chips);
     var head = el('div', 'va-thead'); ['USER', 'TELEGRAM ID', 'REGISTERED', 'PAGES', 'VISITORS', 'JOININGS', 'STATUS'].forEach(function (h) { head.appendChild(el('div', '', h)); }); w.appendChild(head);
     var list = el('div'); list.id = 'vaList'; w.appendChild(list);
+    w.appendChild(btn('ALL LANDING PAGES (SEARCH)', 'va-btn va-full', adminPages));
     w.appendChild(btn('ACTIVITY LOG', 'va-btn2 va-full', adminAudit));
 
     var FILTERS = [['all', 'ALL'], ['with_login', 'WITH LOGIN'], ['no_login', 'NO LOGIN YET'], ['active', 'ACTIVE'], ['disabled', 'DISABLED'], ['pending', 'NOT LOGGED IN YET']];
@@ -425,6 +427,12 @@
         act.appendChild(del);
       }
       var plist = el('div'); w.appendChild(plist); plist.appendChild(el('div', 'va-h2', 'LANDING PAGES'));
+      var oc = el('div', 'va-card'); w.appendChild(oc); oc.appendChild(el('div', 'va-lbl', 'ORDERS'));
+      api('/api/admin/users/' + tgId + '/orders').then(function (r) {
+        if (!r.available) return oc.appendChild(el('div', 'va-note', 'Orders are not available.'));
+        if (!r.orders.length) return oc.appendChild(el('div', 'va-note', 'No orders yet.'));
+        r.orders.forEach(function (o) { var row = el('div', 'va-log', o.service + ' - ' + o.amount + ' - ' + String(o.status).toUpperCase()); row.appendChild(el('small', '', fmt(o.createdAt))); oc.appendChild(row); });
+      }).catch(function (e) { oc.appendChild(el('div', 'va-msg err', e.message)); });
       plist.appendChild(el('div', 'va-note', 'Loading landing pages...'));
       function tile(label, val, sub) { var tl = el('div', 'va-tile'); tl.appendChild(el('b', '', String(val))); tl.appendChild(el('span', '', label)); if (sub) tl.appendChild(el('small', '', sub)); return tl; }
       api('/api/admin/users/' + tgId + '/projects').then(function (p) {
@@ -458,7 +466,19 @@
   }
   function dayStr(d) { var x = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return x.toISOString().slice(0, 10); }
 
+  // Design list = the server catalogue (4 original + additional designs). Falls back to the original four if it cannot load.
+  var DESIGN_CACHE = null;
+  function loadDesigns() {
+    if (DESIGN_CACHE) return Promise.resolve(DESIGN_CACHE);
+    return fetch('/api/landing/templates', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      DESIGN_CACHE = (d.templates || []).map(function (t) { return [t.key, t.name]; });
+      if (!DESIGN_CACHE.length) throw new Error('empty');
+      return DESIGN_CACHE;
+    }).catch(function () { DESIGN_CACHE = [['premium-dark', 'Premium Dark'], ['modern-gradient', 'Modern Gradient'], ['minimal-premium', 'Minimal Premium'], ['neon-tech', 'Neon Tech']]; return DESIGN_CACHE; });
+  }
+
   function projectDetail(id, tgId) {
+    if (!DESIGN_CACHE) { loadDesigns().then(function () { projectDetail(id, tgId); }); return; }
     var w = page(true); var back = function () { userDetail(tgId); };
     top(w, 'LANDING PAGE', back, 'USER', true); w.appendChild(el('div', 'va-note', 'Loading...'));
     api('/api/admin/projects/' + encodeURIComponent(id)).then(function (d) {
@@ -515,7 +535,7 @@
       // ---- edit settings ----
       var ed = el('div', 'va-card'); w.appendChild(ed); ed.appendChild(el('div', 'va-lbl', 'EDIT LANDING PAGE'));
       var form = el('div'); ed.appendChild(form);
-      var DESIGNS = [['premium-dark', 'Premium Dark'], ['modern-gradient', 'Modern Gradient'], ['minimal-premium', 'Minimal Premium'], ['neon-tech', 'Neon Tech']];
+      var DESIGNS = DESIGN_CACHE;
       var fields = {};
       function field(key, label, value, opts) {
         opts = opts || {}; form.appendChild(el('label', 'va-lbl', label));
@@ -535,8 +555,38 @@
       field('pixelId', 'META PIXEL ID', p.pixelId, { max: 30 });
       field('capiToken', 'NEW META CAPI TOKEN (OPTIONAL)', '', { type: 'password', ph: p.hasCapiToken ? 'Saved - leave empty to keep it' : 'Paste token', max: 700, note: 'Tokens are encrypted and never shown again. The bot token and channel ID cannot be changed here.' });
       field('testEventCode', 'META TEST EVENT CODE', p.testEventCode, { max: 60 });
+      // ---- logo (uploads act on the live page immediately) ----
+      form.appendChild(el('label', 'va-lbl', 'UPLOAD A NEW LOGO (PNG, JPG OR WEBP, MAX 1 MB) - APPLIED IMMEDIATELY'));
+      var fileIn = el('input', 'va-in'); fileIn.type = 'file'; fileIn.id = 'vaLogoFile'; fileIn.accept = 'image/png,image/jpeg,image/webp'; form.appendChild(fileIn);
+      var lrow = el('div', 'va-act'); form.appendChild(lrow);
+      lrow.appendChild(btn('UPLOAD LOGO', 'va-btn2', function () {
+        var f = fileIn.files && fileIn.files[0];
+        if (!f) return toast('Choose an image first', 'err');
+        if (f.size > 1048576) return toast('The logo is too large (max 1 MB)', 'err');
+        api('/api/admin/projects/' + id + '/logo', { method: 'POST', raw: f }).then(function () { toast('Logo updated on the live page', 'ok'); projectDetail(id, tgId); }).catch(fail);
+      }));
+      if (logoUp) lrow.appendChild(btn('REMOVE UPLOADED LOGO', 'va-danger', function () {
+        confirmBox('Remove the uploaded logo from the live page?', function () {
+          api('/api/admin/projects/' + id + '/logo', { method: 'DELETE' }).then(function () { toast('Logo removed', 'ok'); projectDetail(id, tgId); }).catch(fail);
+        });
+      }));
+
+      // ---- preview of UNSAVED changes (same renderer as the public page; nothing is saved or tracked) ----
+      var pvBox = el('div'); ed.appendChild(pvBox);
+      var pvBtn = btn('PREVIEW CHANGES', 'va-btn2 va-full', function () {
+        var body = { templateKey: fields.templateKey.node.value, channelName: fields.channelName.node.value.trim(), buttonText: fields.buttonText.node.value.trim() };
+        var iv = fields.imageUrl.node.value.trim(); if (iv || !logoUp) body.imageUrl = iv;
+        pvBtn.disabled = true; clear(pvBox);
+        api('/api/admin/projects/' + id + '/preview', { method: 'POST', body: body }).then(function (r) {
+          pvBtn.disabled = false; clear(pvBox);
+          pvBox.appendChild(el('div', 'va-note', 'Preview of your unsaved changes. Nothing is published until you press SAVE & PUBLISH.')).style.textAlign = 'left';
+          var fr = document.createElement('iframe'); fr.id = 'vaPreviewFrame'; fr.setAttribute('sandbox', ''); fr.title = 'Preview'; fr.srcdoc = r.html;
+          fr.style.cssText = 'width:100%;height:560px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:#fff;margin-top:8px'; pvBox.appendChild(fr);
+        }).catch(function (e) { pvBtn.disabled = false; clear(pvBox); pvBox.appendChild(el('div', 'va-msg err', e.message)); });
+      });
+      ed.appendChild(pvBtn);
       var emsg = el('div', 'va-msg err'); emsg.hidden = true; ed.appendChild(emsg);
-      var save = btn('SAVE CHANGES', 'va-btn va-full', function () {
+      var save = btn('SAVE & PUBLISH CHANGES', 'va-btn va-full', function () {
         var body = {}, changed = 0;
         Object.keys(fields).forEach(function (k) { var v = fields[k].node.value.trim(); if (k === 'capiToken' ? v !== '' : (k === 'imageUrl' && logoUp && v === '') ? false : v !== String(fields[k].orig)) { body[k] = v; changed++; } });
         if (!changed) { emsg.hidden = false; emsg.className = 'va-msg warn'; emsg.textContent = 'Nothing changed.'; return; }
@@ -545,8 +595,8 @@
           toast('Saved to the live landing page', 'ok');
           var np = r.project;
           emsg.hidden = false; emsg.className = 'va-msg ok'; emsg.textContent = 'Saved.' + (r.warning ? ' ' + r.warning : '') + ' Checking the public page...';
-          verifyLive(np, emsg, function () { save.disabled = false; save.textContent = 'SAVE CHANGES'; setTimeout(function () { projectDetail(id, tgId); }, 1800); });
-        }).catch(function (e) { save.disabled = false; save.textContent = 'SAVE CHANGES'; emsg.hidden = false; emsg.className = 'va-msg err'; emsg.textContent = e.message; });
+          verifyLive(np, emsg, function () { save.disabled = false; save.textContent = 'SAVE & PUBLISH CHANGES'; setTimeout(function () { projectDetail(id, tgId); }, 1800); });
+        }).catch(function (e) { save.disabled = false; save.textContent = 'SAVE & PUBLISH CHANGES'; emsg.hidden = false; emsg.className = 'va-msg err'; emsg.textContent = e.message; });
       });
       ed.appendChild(save);
 
@@ -619,11 +669,49 @@
     if (np.status !== 'active') { box.className = 'va-msg warn'; box.textContent = 'Saved. The page is paused, so the public page is not visible to check.'; return done(); }
     fetch(path, { cache: 'no-store' }).then(function (res) { return res.text().then(function (html) { return { ok: res.ok, html: html }; }); }).then(function (x) {
       var doc = new DOMParser().parseFromString(x.html, 'text/html'), txt = (doc.body ? doc.body.textContent : '') || '';
-      var okBtn = txt.toUpperCase().indexOf(String(np.buttonText).toUpperCase()) >= 0, okName = txt.indexOf(np.channelName) >= 0;
+      var okBtn = txt.toUpperCase().indexOf(String(np.buttonText).toUpperCase()) >= 0, okName = txt.indexOf(np.channelName) >= 0 && !!doc.body && (' ' + doc.body.className + ' ').indexOf(' t-' + np.templateKey + ' ') >= 0;
       if (x.ok && okBtn && okName) { box.className = 'va-msg ok'; box.textContent = 'Saved and verified: the public landing page now shows the updated content.'; }
       else { box.className = 'va-msg warn'; box.textContent = 'Saved, but the public page did not show the new text yet. Open it and refresh to confirm.'; }
       done();
     }).catch(function () { box.className = 'va-msg warn'; box.textContent = 'Saved. Could not load the public page to double-check from here.'; done(); });
+  }
+
+  // ----- all landing pages of all users: search + filters -----
+  function adminPages() {
+    var w = page(true); top(w, 'ALL LANDING PAGES', adminHome, 'USERS', true);
+    var S = { q: '', status: '', template: '' };
+    var search = el('input', 'va-in'); search.id = 'vaPageSearch'; search.placeholder = 'Search page name, channel, link, page ID, owner Telegram ID or username...'; search.autocomplete = 'off'; search.style.marginTop = '14px'; w.appendChild(search);
+    var chips = el('div', 'va-chips'); w.appendChild(chips);
+    var sel = el('select', 'va-in'); sel.id = 'vaPageDesign'; sel.style.marginTop = '8px'; w.appendChild(sel);
+    var list = el('div'); w.appendChild(list);
+    var tmr = null;
+    function drawChips() { clear(chips); [['', 'ALL'], ['active', 'ACTIVE'], ['paused', 'PAUSED']].forEach(function (f) { chips.appendChild(btn(f[1], 'va-chip' + (S.status === f[0] ? ' on' : ''), function () { S.status = f[0]; drawChips(); load(); })); }); }
+    drawChips();
+    loadDesigns().then(function (ds) {
+      var o0 = el('option', '', 'ALL DESIGNS'); o0.value = ''; sel.appendChild(o0);
+      ds.forEach(function (d) { var o = el('option', '', d[1]); o.value = d[0]; sel.appendChild(o); });
+    });
+    sel.addEventListener('change', function () { S.template = sel.value; load(); });
+    search.addEventListener('input', function () { clearTimeout(tmr); tmr = setTimeout(function () { S.q = search.value.trim(); load(); }, 300); });
+    function load() {
+      clear(list); list.appendChild(el('div', 'va-note', 'Loading landing pages...'));
+      api('/api/admin/projects?limit=100&status=' + encodeURIComponent(S.status) + '&template=' + encodeURIComponent(S.template) + '&q=' + encodeURIComponent(S.q)).then(function (d) {
+        clear(list);
+        if (!d.projects.length) { list.appendChild(el('div', 'va-note', 'No landing pages match.')); return; }
+        d.projects.forEach(function (pr) {
+          var c = el('div', 'va-card'); c.setAttribute('data-page', pr.id);
+          c.appendChild(el('div', 'va-lbl', (pr.displayName || pr.channelName).toUpperCase()));
+          kv(c, 'Page ID', pr.id); kv(c, 'Owner', (pr.ownerUsername ? '@' + pr.ownerUsername + ' - ' : '') + pr.ownerTelegramId); kv(c, 'Design', pr.templateKey);
+          kv(c, 'Status', pr.status.toUpperCase()); kv(c, 'Created', fmt(pr.createdAt));
+          var ac = el('div', 'va-act'); c.appendChild(ac);
+          ac.appendChild(btn('MANAGE / EDIT', 'va-btn2', function () { projectDetail(pr.id, pr.ownerTelegramId); }));
+          ac.appendChild(extLink(pr.pageUrl + '?preview=1', 'OPEN PAGE', 'va-btn2'));
+          list.appendChild(c);
+        });
+        if (d.total > d.projects.length) list.appendChild(el('div', 'va-note', 'Showing ' + d.projects.length + ' of ' + d.total + '. Use search to narrow down.'));
+      }).catch(function (e) { clear(list); list.appendChild(el('div', 'va-msg err', e.message)); });
+    }
+    load();
   }
 
   // ----- audit log -----

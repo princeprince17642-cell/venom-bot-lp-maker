@@ -51,3 +51,19 @@ No database migration is needed. No new environment variable. Counting rule: **T
 * `GET /api/admin/projects/:id/credentials` (Super Admin only): returns the page's saved bot token and Meta CAPI token on demand. Never part of any list/detail response; `Cache-Control: no-store`; every reveal is written to the activity log (no token in the log). The webhook secret is stored only as a hash and cannot be shown. Passwords are hashed and can never be viewed (use Reset Password).
 * `POST /api/admin/projects/:id/check` (Super Admin only): live bot / channel-admin / invite-link permission / webhook check.
 * UI: "BOT ACCESS AND PERMISSIONS" card on the landing page screen; tokens auto-hide after 30 seconds.
+
+---
+
+# Super Admin page control, VENOM branding, 15 new designs
+
+| File | Change |
+|---|---|
+| `landing-templates.js` | Renders every design through the same function (preview = published page = downloaded HTML). Adds the line **ads setup by VENOM** at the very bottom of all designs. The 4 original designs keep byte-identical markup and CSS; only that line (and a small colour rule for it) is added. |
+| `landing-templates-extra.js` (new) | 15 new designs: Aurora Glass, Clean White, SaaS Indigo, Midnight Card, Sunset Pop, Emerald Trust, Paper & Ink, Obsidian Red, Ocean Wave, Rose Quartz, Slate Pro, Lavender Soft, Carbon Lime, Sky Bright, Bold Brutal. 5 structural layouts (card, hero, split, bio, focus). No fake counts/reviews/urgency. |
+| `landing-page.js`, `projects.js` | Allowed design keys now come from the catalogue (19). |
+| `projects.js` (admin, additive) | `GET /api/admin/projects` (search/filter all pages), `GET /api/admin/users/:id/orders`, `POST /api/admin/projects/:id/preview` (unsaved changes, saves nothing), `POST/DELETE /api/admin/projects/:id/logo`. All behind `requireSuperAdmin`; every change is written to history and the activity log. |
+| `auth-ui.js` | Admin: ALL LANDING PAGES search, design list of 19, logo upload/remove, PREVIEW CHANGES, SAVE & PUBLISH with live-page verification (checks text and design), orders card. |
+| `projects-ui.js`, `index.html` | Show all designs (was capped at 4); accent colours for new designs. |
+| `test/` | `npm test` (backend, 36 checks), `npm run test:ui` (browser, 28 checks; needs Playwright). Test-only shims, not used in production. |
+
+No database migration and no new environment variable. No existing table or row is touched.

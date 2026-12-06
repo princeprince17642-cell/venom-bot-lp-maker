@@ -555,7 +555,7 @@
     }).catch(function (e) { retryBox(renderPages, e); });
   }
 
-  // Four design cards. PREVIEW never creates or buys anything; BUY NOW continues into the normal create flow with that design.
+  // Design cards (all available designs). PREVIEW never creates or buys anything; BUY NOW continues into the normal create flow with that design.
   function buyDesign(key) {
     lastKey = key;
     api('/api/landing/select', { method: 'POST', body: { template: key } }).catch(function () { /* the selection is also sent with the form */ });
@@ -563,8 +563,8 @@
   }
   function renderDesigns() {
     titleEl.textContent = 'CHOOSE A DESIGN';
-    var h = '<div class="gp-note">Pick one of the four designs. PREVIEW shows the full page. BUY NOW continues with that design. The page you publish looks exactly like its preview.</div><div class="gp-tcards">' +
-      TEMPLATES.slice(0, 4).map(function (t) {
+    var h = '<div class="gp-note">Pick any design. PREVIEW shows the full page. BUY NOW continues with that design. The page you publish looks exactly like its preview.</div><div class="gp-tcards">' +
+      TEMPLATES.map(function (t) {
         return '<div class="gp-tcard"><div class="gp-thumb"><iframe src="/preview/landing/' + esc(t.key) + '" sandbox="" loading="lazy" tabindex="-1" title="' + esc(t.name) + '"></iframe></div>' +
           '<b>' + esc(t.name) + '</b><span>' + esc(t.tagline) + '</span>' +
           '<div class="gp-row" style="margin-top:10px"><button type="button" class="gp-btn sm ghost" data-prev="' + esc(t.key) + '" style="flex:1">PREVIEW</button><button type="button" class="gp-btn sm gold" data-buy="' + esc(t.key) + '" style="flex:1">BUY NOW</button></div></div>';
@@ -720,7 +720,8 @@
   }
   function openList() {
     if (!tg || !tg.initData) { toast('Please open your client Telegram bot inside Telegram.', 'err'); return; }
-    ensureDom(); stack = []; show(); push('list', {});
+    ensureDom(); stack = []; show();
+    loadTemplates().then(function () { push('list', {}); });      // the full design list is needed by the edit form
   }
   function openOrders() {
     if (!tg || !tg.initData) { toast('Please open your client Telegram bot inside Telegram.', 'err'); return; }

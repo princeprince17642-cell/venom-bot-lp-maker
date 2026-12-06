@@ -1,9 +1,10 @@
 'use strict';
 // Public landing page = the SAME renderer as the design previews (landing-templates.js), plus the live tracking layer.
 // The Meta Pixel on this page sends PageView + ViewContent ONLY. It never sends Subscribe.
-const { renderLandingTemplate, findTemplate, safeImg } = require('./landing-templates');
+const { renderLandingTemplate, findTemplate, safeImg, LANDING_TEMPLATES } = require('./landing-templates');
 
-const TEMPLATE_KEYS = ['premium-dark', 'modern-gradient', 'minimal-premium', 'neon-tech'];
+// Every design in the catalogue (the 4 originals + the additional designs) can be saved and published.
+const TEMPLATE_KEYS = LANDING_TEMPLATES.map(t => t.key);
 const BG_KEYS = ['template', 'midnight', 'aurora', 'sunset', 'carbon', 'royal'];   // kept only so older saved themes still validate
 
 function safeJson(v) {
