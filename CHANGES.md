@@ -59,7 +59,8 @@ No database migration is needed. No new environment variable. Counting rule: **T
 | File | Change |
 |---|---|
 | `landing-templates.js` | Renders every design through the same function (preview = published page = downloaded HTML). Adds the line **ads setup by VENOM** at the very bottom of all designs. The 4 original designs keep byte-identical markup and CSS; only that line (and a small colour rule for it) is added. |
-| `landing-templates-extra.js` (new) | 15 new designs: Aurora Glass, Clean White, SaaS Indigo, Midnight Card, Sunset Pop, Emerald Trust, Paper & Ink, Obsidian Red, Ocean Wave, Rose Quartz, Slate Pro, Lavender Soft, Carbon Lime, Sky Bright, Bold Brutal. 5 structural layouts (card, hero, split, bio, focus). No fake counts/reviews/urgency. |
+| `landing-templates-extra.js` (new) | 15 high-glow designs: Neon Pulse, Cyber Blue, Toxic Green, Inferno, Golden Royal, Ice Crystal, Hot Pink Rave, Galaxy Purple, Sunset Blaze, Emerald Laser, Plasma Orange, Rainbow Glow, Royal Sapphire, Crimson Noir, Aqua Wave. Animated glow borders, floating light orbs, pulsing emblem, shimmering headline, sheen on the JOIN button (all switched off for reduced-motion). 5 layouts. |
+| footer | Every design ends with `ads setup by VENOM` and, below it, a glowing `POWERED BY GDX STORE` line. |
 | `landing-page.js`, `projects.js` | Allowed design keys now come from the catalogue (19). |
 | `projects.js` (admin, additive) | `GET /api/admin/projects` (search/filter all pages), `GET /api/admin/users/:id/orders`, `POST /api/admin/projects/:id/preview` (unsaved changes, saves nothing), `POST/DELETE /api/admin/projects/:id/logo`. All behind `requireSuperAdmin`; every change is written to history and the activity log. |
 | `auth-ui.js` | Admin: ALL LANDING PAGES search, design list of 19, logo upload/remove, PREVIEW CHANGES, SAVE & PUBLISH with live-page verification (checks text and design), orders card. |

@@ -15,6 +15,7 @@ EXTRA_TEMPLATES.forEach(t => { EXTRA_BY_KEY[t.key] = t; });
 // Public list (name + tagline + accent only; the CSS stays on the server).
 const LANDING_TEMPLATES = CLASSIC_TEMPLATES.concat(EXTRA_TEMPLATES.map(t => ({ key: t.key, name: t.name, tagline: t.tagline, accent: t.accent })));
 const BRAND_TEXT = 'ads setup by VENOM';
+const POWERED_TEXT = 'POWERED BY GDX STORE';
 
 const SAMPLE = {
     name: 'Your Community',
@@ -72,6 +73,8 @@ svg{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
 .emblem img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 :where(button.btn){border:0;cursor:pointer;font-family:inherit;text-transform:none;-webkit-appearance:none;appearance:none}
 .venom-brand{display:block;margin-top:14px;padding:0 0 4px;text-align:center;font:500 10.5px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.14em;text-transform:none;opacity:.6;pointer-events:none;user-select:none}
+@keyframes gdxglow{0%,100%{text-shadow:0 0 6px var(--gl,#fff),0 0 16px var(--gl2,var(--gl,#fff)),0 0 30px var(--gl2,var(--gl,#fff))}50%{text-shadow:0 0 10px var(--gl,#fff),0 0 26px var(--gl2,var(--gl,#fff)),0 0 52px var(--gl2,var(--gl,#fff)),0 0 80px var(--gl2,var(--gl,#fff))}}
+.gdx-brand{display:block;margin:10px auto 0;padding:0 0 10px;text-align:center;font:800 12.5px/1.3 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--gl,#fff);animation:gdxglow 2.4s ease-in-out infinite;user-select:none}
 `;
 
 // Extra CSS used only by the live (published) page: spinner, hint, toast. Never affects the look of the design.
@@ -191,10 +194,10 @@ h1{margin:20px 0 12px;font-size:clamp(28px,9vw,46px);font-weight:700;letter-spac
 
 // Small, subtle branding colours that match each original design.
 const CLASSIC_BRAND_CSS = {
-    'premium-dark': '.venom-brand{color:#8a846f;opacity:.85}',
-    'modern-gradient': '.venom-brand{color:#fff;opacity:.62}',
-    'minimal-premium': '.venom-brand{color:#9a968b;text-align:left;opacity:.9}',
-    'neon-tech': '.venom-brand{color:#4f7a89;opacity:.9}'
+    'premium-dark': '.venom-brand{color:#8a846f;opacity:.85}body.t-premium-dark{--gl:#fff1a8;--gl2:#d4af37}',
+    'modern-gradient': '.venom-brand{color:#fff;opacity:.62}body.t-modern-gradient{--gl:#fff;--gl2:#f0abfc}',
+    'minimal-premium': '.venom-brand{color:#9a968b;text-align:left;opacity:.9}.gdx-brand{text-align:left;margin-left:0}body.t-minimal-premium{--gl:#7a5a00;--gl2:#f6c945}',
+    'neon-tech': '.venom-brand{color:#4f7a89;opacity:.9}body.t-neon-tech{--gl:#00e5ff;--gl2:#ff2bd6}'
 };
 
 // ONE renderer for everything: the preview iframe, ?preview=1 and the real published page.
@@ -219,7 +222,7 @@ function renderLandingTemplate(key, input, opts) {
 
     const extra = EXTRA_BY_KEY[key] || null;
     const layout = extra ? extra.layout : 'classic';
-    const brand = `<div class="venom-brand">${BRAND_TEXT}</div>`;
+    const brand = `<div class="venom-brand">${BRAND_TEXT}</div><div class="gdx-brand">${POWERED_TEXT}</div>`;
     const P = {
         emblem: `<div class="emblem">${emblem}</div>`,
         cname: `<div class="cname">${esc(d.name)}</div>`,
@@ -278,4 +281,4 @@ ${live && live.head ? live.head : ''}
 </html>`;
 }
 
-module.exports = { LANDING_TEMPLATES, findTemplate, renderLandingTemplate, safeImg, BRAND_TEXT };
+module.exports = { LANDING_TEMPLATES, findTemplate, renderLandingTemplate, safeImg, BRAND_TEXT, POWERED_TEXT };
