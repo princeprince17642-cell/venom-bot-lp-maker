@@ -565,7 +565,7 @@
     titleEl.textContent = 'CHOOSE A DESIGN';
     var h = '<div class="gp-note">Pick any design. PREVIEW shows the full page. BUY NOW continues with that design. The page you publish looks exactly like its preview.</div><div class="gp-tcards">' +
       TEMPLATES.map(function (t) {
-        return '<div class="gp-tcard"><div class="gp-thumb"><iframe src="/preview/landing/' + esc(t.key) + '" sandbox="" loading="lazy" tabindex="-1" title="' + esc(t.name) + '"></iframe></div>' +
+        return '<div class="gp-tcard"><div class="gp-thumb"><iframe src="/preview/landing/' + esc(t.key) + '?thumb=1" sandbox="" loading="lazy" tabindex="-1" title="' + esc(t.name) + '"></iframe></div>' +
           '<b>' + esc(t.name) + '</b><span>' + esc(t.tagline) + '</span>' +
           '<div class="gp-row" style="margin-top:10px"><button type="button" class="gp-btn sm ghost" data-prev="' + esc(t.key) + '" style="flex:1">PREVIEW</button><button type="button" class="gp-btn sm gold" data-buy="' + esc(t.key) + '" style="flex:1">BUY NOW</button></div></div>';
       }).join('') + '</div>';

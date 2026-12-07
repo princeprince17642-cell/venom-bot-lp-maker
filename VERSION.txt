@@ -1,0 +1,4 @@
+VENOM LP BOT MAKER - version 6 (latest)
+Full-quality animated landing pages + smooth dashboard (static, lazy thumbnails).
+History: v1 admin control + 15 templates | v2 GDX line + new glow templates | v3 VDE ADS button | v4 bigger button + "click to contact"
+         | v5 (lag fix that lowered quality - do not use) | v6 quality restored + dashboard thumbnails fixed

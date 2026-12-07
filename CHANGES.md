@@ -83,3 +83,12 @@ Measured under 6x CPU throttling: the new glow designs ran at 20-32 fps (the ori
 Now: all glows are static; the only motion is a transform-based shine on the JOIN button, an opacity pulse on the GDX line, and drifting light on
 large desktop screens only. Result: 60 fps on all 19 designs under the same throttle. Motion is off for visitors who prefer reduced motion.
 Files: `landing-templates.js`, `landing-templates-extra.js` (CSS only; markup, text and links unchanged).
+
+## Dashboard smoothness (final) - landing pages back to full quality
+The earlier "smoothness fix" lowered the landing-page quality, which was the wrong place to fix it. Reverted: every landing page (live, preview, download)
+is again exactly the full-quality animated design. The real cause of the dashboard hang: the dashboard created one live, animated page per design for
+its thumbnails (19 at once, ~140 running animations). Now:
+- thumbnails use `/preview/landing/:key?thumb=1` = same design, frozen (no animation), cacheable; they load only when scrolled into view
+  (`server.js`, `landing-templates.js` (new `thumb` option), `index.html`, `projects-ui.js`);
+- the single big Live Preview, the full-screen preview and published pages keep all animations.
+Measured with 4x/6x CPU throttle: dashboard 20 fps -> 60 fps.

@@ -176,9 +176,10 @@ app.get('/api/landing/templates', (req, res) => {
 
 // Public: full, responsive demo page of one design (used for previews inside iframes)
 app.get('/preview/landing/:key', (req, res) => {
-    const html = renderLandingTemplate(req.params.key);
+    const thumb = req.query.thumb === '1';      // dashboard thumbnails: frozen (no animation) + cacheable
+    const html = renderLandingTemplate(req.params.key, undefined, { thumb });
     if (!html) return res.status(404).send('Design not found');
-    res.set('Cache-Control', 'no-store');
+    res.set('Cache-Control', thumb ? 'public, max-age=300' : 'no-store');
     res.type('html').send(html);
 });
 

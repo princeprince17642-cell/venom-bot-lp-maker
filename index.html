@@ -715,6 +715,16 @@ nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-b
   }
   function designName(key){ var d = designOf(key); return d ? d.name : key; }
   function previewUrl(key){ return '/preview/landing/' + encodeURIComponent(key); }
+  // Small cards use a frozen, lightweight version and only load when they scroll into view, so the dashboard stays smooth.
+  function thumbUrl(key){ return previewUrl(key) + '?thumb=1'; }
+  var thumbIO = ('IntersectionObserver' in window) ? new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      var f = e.target; thumbIO.unobserve(f);
+      if (f.dataset.src) { f.src = f.dataset.src; f.removeAttribute('data-src'); }
+    });
+  }, { rootMargin: '200px' }) : null;
+  function setThumb(fr, key){ if (thumbIO) { fr.dataset.src = thumbUrl(key); thumbIO.observe(fr); } else { fr.src = thumbUrl(key); } }
 
   function makeCard(t, mode){
     var a = accentOf(t.key);
@@ -725,7 +735,7 @@ nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-b
 
     var thumb = el('div', 'thumb');
     var fr = document.createElement('iframe');
-    fr.src = previewUrl(t.key);
+    setThumb(fr, t.key);
     fr.loading = 'lazy';
     fr.tabIndex = -1;
     fr.setAttribute('title', t.name + ' preview');
@@ -828,7 +838,7 @@ nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-b
       document.getElementById('spTag').textContent = d ? d.tagline : '';
       if (spFrame.dataset.key !== selectedKey) {
         spFrame.dataset.key = selectedKey;
-        spFrame.src = previewUrl(selectedKey);
+        spFrame.src = thumbUrl(selectedKey);
       }
       if (show) layoutThumbs();
     }
