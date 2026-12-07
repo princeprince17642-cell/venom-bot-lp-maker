@@ -69,7 +69,10 @@ No database migration is needed. No new environment variable. Counting rule: **T
 
 No database migration and no new environment variable. No existing table or row is touched.
 
-## VDE ADS badge
-`landing-templates.js` only (shared renderer, so preview, live page and downloaded HTML all get it): a small glowing pill
-`𝐀𝐃𝐒 𝐌𝐀𝐍𝐀𝐆𝐄𝐃 𝐁𝐘 " 𝐕𝐃𝐄 𝐀𝐃𝐒"` linking to https://t.me/+omBgv6JWQt44YzE9 (`target="_blank" rel="noopener noreferrer"`), placed directly above the unchanged `POWERED BY GDX STORE` line, on all 19 designs.
-Tests: `node test/backend.test.js`, `python3 test/vde_test.py <dir with rendered .html>`.
+## VDE ADS badge (final)
+`landing-templates.js` (shared renderer, so preview / live page / downloaded HTML all match, all 19 designs):
+the "ads setup by VENOM" line is removed. The branding block is now, top to bottom:
+1. glowing badge `𝐀𝐃𝐒 𝐌𝐀𝐍𝐀𝐆𝐄𝐃 𝐁𝐘 " 𝐕𝐃𝐄 𝐀𝐃𝐒"` -> https://t.me/+omBgv6JWQt44YzE9 (new tab, `rel="noopener noreferrer"`), 20% larger than the first version (font 11px -> 13.2px, padding 7x16 -> 8.4x19.2)
+2. small lowercase caption `click to contact`
+3. `POWERED BY GDX STORE` (unchanged)
+Tests: `node test/backend.test.js`, `python3 test/vde_test.py <dir with rendered .html files>`.

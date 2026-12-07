@@ -36,7 +36,6 @@ body.nt .feat i{flex:0 0 40px;height:40px;border-radius:12px;display:grid;place-
 body.nt .feat i svg{width:20px;height:20px;stroke:var(--t1);filter:drop-shadow(0 0 5px var(--g1))}
 body.nt .feat b{display:block;font-size:14.5px;margin-bottom:2px;color:var(--fg,#fff)}
 body.nt .feat span{font-size:13px;line-height:1.5;color:var(--muted,rgba(255,255,255,.72))}
-body.nt .venom-brand{margin-top:20px;color:var(--t1);opacity:.8}
 
 body.l-card .card,body.l-hero .sheet{border:2px solid transparent;border-radius:var(--cr,26px);background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(120deg,var(--g1),var(--g2),var(--g1)) border-box;background-size:100% 100%,200% 100%;animation:ntflow 6s linear infinite;box-shadow:0 0 34px -6px var(--g1),0 0 80px -14px var(--g2),0 30px 80px rgba(0,0,0,.55)}
 body.l-card .card{padding:30px 22px 24px}
