@@ -76,3 +76,10 @@ the "ads setup by VENOM" line is removed. The branding block is now, top to bott
 2. small lowercase caption `click to contact`
 3. `POWERED BY GDX STORE` (unchanged)
 Tests: `node test/backend.test.js`, `python3 test/vde_test.py <dir with rendered .html files>`.
+
+## Smoothness fix
+Measured under 6x CPU throttling: the new glow designs ran at 20-32 fps (the originals at 55-58). Cause: animations that repaint every frame
+(moving gradient borders, animated box-shadow / text-shadow, a filter on an animating headline, large animated light orbs).
+Now: all glows are static; the only motion is a transform-based shine on the JOIN button, an opacity pulse on the GDX line, and drifting light on
+large desktop screens only. Result: 60 fps on all 19 designs under the same throttle. Motion is off for visitors who prefer reduced motion.
+Files: `landing-templates.js`, `landing-templates-extra.js` (CSS only; markup, text and links unchanged).

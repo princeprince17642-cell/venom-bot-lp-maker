@@ -76,16 +76,15 @@ svg{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
 .emblem{overflow:hidden}
 .emblem img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 :where(button.btn){border:0;cursor:pointer;font-family:inherit;text-transform:none;-webkit-appearance:none;appearance:none}
-@keyframes gdxglow{0%,100%{text-shadow:0 0 6px var(--gl,#fff),0 0 16px var(--gl2,var(--gl,#fff)),0 0 30px var(--gl2,var(--gl,#fff))}50%{text-shadow:0 0 10px var(--gl,#fff),0 0 26px var(--gl2,var(--gl,#fff)),0 0 52px var(--gl2,var(--gl,#fff)),0 0 80px var(--gl2,var(--gl,#fff))}}
+@keyframes gdxglow{0%,100%{opacity:.82}50%{opacity:1}}
 .vde-wrap{display:flex;flex-direction:column;align-items:center;margin:22px 0 0;padding:0 12px}
-.vde-btn{display:inline-flex;align-items:center;justify-content:center;max-width:100%;padding:8.4px 19.2px;border-radius:999px;border:1px solid var(--gl2,rgba(255,255,255,.5));background:var(--vb-bg,linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.04)));color:var(--gl,#fff);font:400 13.2px/1.3 system-ui,-apple-system,'Segoe UI','Segoe UI Symbol','Noto Sans Math','Apple Symbols',sans-serif;font-synthesis:none;letter-spacing:.06em;text-align:center;text-decoration:none;white-space:nowrap;box-shadow:0 0 12px -2px var(--gl2,rgba(255,255,255,.5)),inset 0 0 10px -6px var(--gl2,rgba(255,255,255,.5));-webkit-tap-highlight-color:transparent;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;animation:vdeglow 3s ease-in-out infinite}
+.vde-btn{display:inline-flex;align-items:center;justify-content:center;max-width:100%;padding:8.4px 19.2px;border-radius:999px;border:1px solid var(--gl2,rgba(255,255,255,.5));background:var(--vb-bg,linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.04)));color:var(--gl,#fff);font:400 13.2px/1.3 system-ui,-apple-system,'Segoe UI','Segoe UI Symbol','Noto Sans Math','Apple Symbols',sans-serif;font-synthesis:none;letter-spacing:.06em;text-align:center;text-decoration:none;white-space:nowrap;box-shadow:0 0 12px -2px var(--gl2,rgba(255,255,255,.5)),inset 0 0 10px -6px var(--gl2,rgba(255,255,255,.5));-webkit-tap-highlight-color:transparent;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
 .vde-note{display:block;margin:8px 0 0;text-align:center;font:500 11px/1.3 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.08em;text-transform:none;color:var(--gl,#fff);opacity:.72;user-select:none}
 @media(max-width:340px){.vde-btn{font-size:11.5px;padding:7.5px 14px}}
 .vde-btn:active{transform:scale(.96);filter:brightness(1.2)}
 .vde-btn:focus-visible{outline:2px solid var(--gl,#fff);outline-offset:3px}
 @media(hover:hover){.vde-btn:hover{transform:translateY(-1px) scale(1.04);box-shadow:0 0 22px 0 var(--gl2,rgba(255,255,255,.7)),inset 0 0 12px -4px var(--gl2,rgba(255,255,255,.7));filter:brightness(1.12)}}
-@keyframes vdeglow{0%,100%{box-shadow:0 0 10px -2px var(--gl2,rgba(255,255,255,.5)),inset 0 0 10px -6px var(--gl2,rgba(255,255,255,.5))}50%{box-shadow:0 0 20px -1px var(--gl2,rgba(255,255,255,.7)),inset 0 0 12px -5px var(--gl2,rgba(255,255,255,.7))}}
-.gdx-brand{display:block;margin:10px auto 0;padding:0 0 10px;text-align:center;font:800 12.5px/1.3 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--gl,#fff);animation:gdxglow 2.4s ease-in-out infinite;user-select:none}
+.gdx-brand{display:block;margin:10px auto 0;padding:0 0 10px;text-align:center;font:800 12.5px/1.3 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--gl,#fff);text-shadow:0 0 6px var(--gl,#fff),0 0 18px var(--gl2,var(--gl,#fff)),0 0 38px var(--gl2,var(--gl,#fff));animation:gdxglow 2.6s ease-in-out infinite;will-change:opacity;user-select:none}
 `;
 
 // Extra CSS used only by the live (published) page: spinner, hint, toast. Never affects the look of the design.
