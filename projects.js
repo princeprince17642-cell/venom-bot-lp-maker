@@ -23,7 +23,7 @@ const LINK_TTL_MIN = 30;           // invite links expire after 30 minutes
 // for a slow Telegram webhook). Clicks younger than this are "still pending", never "left". Override: JOIN_ATTRIBUTION_WINDOW_MIN.
 const LEFT_WINDOW_MIN = Math.max(LINK_TTL_MIN + 1, Math.min(1440, parseInt(process.env.JOIN_ATTRIBUTION_WINDOW_MIN, 10) || (LINK_TTL_MIN + 30)));
 const LOGO_MAX_BYTES = 1024 * 1024;   // uploaded channel logo: 1 MB, PNG / JPEG / WebP only
-const MAX_PROJECTS_PER_USER = 20;
+// No per-user cap on landing pages (removed on purpose). Do not reintroduce a fixed limit.
 const MIN_VISIT_AGE_MS = 1000;     // a real person needs at least ~1s on the page
 const LIMIT_LINKS_PER_IP = 20;     // invite links per IP per 10 minutes
 const LIMIT_VISITS_PER_IP = 150;   // page views per IP per 10 minutes
@@ -300,6 +300,14 @@ const BREAKDOWN_DIMS = {
 function mapHistory(rows) {
     return (rows || []).map(r => ({ type: r.type, at: r.occurred_at, campaignName: r.campaign_name || '', campaignId: r.campaign_id || '', utmSource: r.utm_source || '', sourceType: r.source_type || '', capiStatus: r.capi_status || undefined }));
 }
+// Optional pagination: ?limit=&offset= . Absent => no paging (all rows). limit is only a page size chosen by the caller, never a cap on how many pages exist.
+function parsePage(query) {
+    const q = query || {};
+    const limit = parseInt(q.limit, 10);
+    if (!(limit > 0)) return null;
+    const offset = parseInt(q.offset, 10);
+    return { limit: Math.min(limit, 1000), offset: offset > 0 ? offset : 0 };
+}
 function pct(num, den) { return den > 0 ? Math.round((num / den) * 10000) / 100 : null; }
 
 const STAT_FIELDS = ['page_views', 'join_clicks', 'link_requests', 'links_issued', 'join_requests',
@@ -329,6 +337,7 @@ function shapeAnalytics(raw) {
         joinClicks: n(clk.clickers),               // people who tapped JOIN NOW (repeat taps count once)
         joinRequests: n(jr.join_requests),
         clickedButLeft: n(clk.left_n), clickedPending: n(clk.pending), eligibleClicks: eligible,
+        joinedClickers: n(clk.joined),             // distinct people who pressed JOIN NOW AND have a Join Request (always <= joinClicks)
         clicksWithoutJoinRequest: n(clk.left_n) + n(clk.pending)     // kept for older clients
     };
     const today = {
@@ -341,14 +350,21 @@ function shapeAnalytics(raw) {
         totals, today,
         confirmedMembers: null,      // Not independently verifiable: the webhook only receives join REQUESTS, not approvals.
         otherJoinRequests: n(other.n),
+        joinSources: raw.rec ? {
+            total: n(raw.rec.total), fromClickedVisitors: n(raw.rec.click_matched), viaSharedLink: n(raw.rec.shared_link),
+            noClickRecord: n(raw.rec.no_click_row), beforeClickTracking: n(raw.rec.before_tracking), linksUsed: n(raw.rec.links_used),
+            note: 'Every Join Request is counted exactly once per person. viaSharedLink = more than one Telegram user joined through the same one-click invite link; noClickRecord = the click row is missing (usually traffic from before click tracking existed).'
+        } : null,
         rates: {
             conversionRate: pct(totals.joinRequests, totals.uniqueVisitors),
-            joinRequestRate: pct(totals.joinRequests, totals.joinClicks),
+            joinRequestRate: pct(totals.joinRequests, totals.joinClicks),        // can exceed 100%: several people may use one link
+            clickerJoinRate: pct(totals.joinedClickers, totals.joinClicks),      // people-based, never above 100%
             leftRate: pct(totals.clickedButLeft, eligible)
         },
         rateDefinitions: {
             conversionRate: 'Actual Telegram Join Requests / Visitors x 100',
-            joinRequestRate: 'Actual Telegram Join Requests / JOIN NOW Clicks x 100',
+            joinRequestRate: 'Actual Telegram Join Requests / people who clicked JOIN NOW x 100. Can pass 100% when several Telegram users join through one invite link.',
+            clickerJoinRate: 'People who clicked JOIN NOW and then sent a Join Request / people who clicked JOIN NOW x 100 (never above 100%)',
             leftRate: 'Clicked but Left / Eligible JOIN NOW Clicks x 100 (eligible = clickers who joined, or whose ' + LEFT_WINDOW_MIN + '-minute window has ended)',
             clickedButLeft: 'People who pressed JOIN NOW but sent no Join Request within ' + LEFT_WINDOW_MIN + ' minutes. Someone whose request arrives later is never counted as left.'
         },
@@ -445,10 +461,17 @@ function createPgStore(getPool) {
     const one = async (text, params) => { const r = await q(text, params); return r.rows[0] || null; };
 
     return {
-        async listOwned(ownerId) {
+        // page = optional { limit, offset }. No page => every project of the owner (the dashboard UI loads them all).
+        async listOwned(ownerId, page) {
+            const params = [ownerId];
+            let tail = '';
+            if (page && page.limit) { params.push(page.limit, page.offset || 0); tail = ' LIMIT $2 OFFSET $3'; }
             const r = await q(
-                `SELECT p.*, COALESCE((SELECT SUM(join_requests) FROM project_stats_daily s WHERE s.project_id = p.id), 0) AS total_joins
-                 FROM projects p WHERE p.owner_telegram_id = $1 ORDER BY p.created_at DESC`, [ownerId]);
+                `SELECT p.*, COALESCE(jc.n, 0) AS total_joins
+                 FROM projects p
+                 LEFT JOIN (SELECT j.project_id, COUNT(*) AS n FROM join_events j
+                            JOIN projects pp ON pp.id = j.project_id WHERE pp.owner_telegram_id = $1 GROUP BY j.project_id) jc ON jc.project_id = p.id
+                 WHERE p.owner_telegram_id = $1 ORDER BY p.created_at DESC, p.id DESC${tail}`, params);
             return r.rows;
         },
         getOwned: (publicId, ownerId) => one(`SELECT * FROM projects WHERE public_id = $1 AND owner_telegram_id = $2`, [publicId, ownerId]),
@@ -547,13 +570,13 @@ function createPgStore(getPool) {
 
         async bump(projectId, field, n) {
             if (!STAT_FIELDS.includes(field)) return;
-            await q(`INSERT INTO project_stats_daily (project_id, day, ${field}) VALUES ($1, CURRENT_DATE, $2)
+            await q(`INSERT INTO project_stats_daily (project_id, day, ${field}) VALUES ($1, (NOW() AT TIME ZONE $3::text)::date, $2)
                      ON CONFLICT (project_id, day) DO UPDATE SET ${field} = project_stats_daily.${field} + EXCLUDED.${field}`,
-                [projectId, n || 1]);
+                [projectId, n || 1, ANALYTICS_TZ]);
         },
         async blocked(projectId, reason) {
-            await q(`INSERT INTO blocked_daily (project_id, day, reason, count) VALUES ($1, CURRENT_DATE, $2, 1)
-                     ON CONFLICT (project_id, day, reason) DO UPDATE SET count = blocked_daily.count + 1`, [projectId, reason]);
+            await q(`INSERT INTO blocked_daily (project_id, day, reason, count) VALUES ($1, (NOW() AT TIME ZONE $3::text)::date, $2, 1)
+                     ON CONFLICT (project_id, day, reason) DO UPDATE SET count = blocked_daily.count + 1`, [projectId, reason, ANALYTICS_TZ]);
             await this.bump(projectId, 'blocked', 1);
         },
 
@@ -676,6 +699,22 @@ function createPgStore(getPool) {
                         COUNT(*) FILTER (WHERE NOT joined AND last_click >= NOW() - ($3::int * INTERVAL '1 minute')) AS pending
                  FROM s`, [projectId, tz, LEFT_WINDOW_MIN]);
             const other = await one(`SELECT COALESCE(SUM(unattributed_join_requests),0) AS n FROM project_stats_daily WHERE project_id = $1`, [projectId]);
+            // Where every recorded Join Request came from. Exclusive buckets, summing to the total:
+            //   shared_link   = 2nd, 3rd... person using the SAME invite link (a link made by one click was forwarded / opened by others)
+            //   click_matched = first person on a link whose visitor has a recorded JOIN NOW click
+            //   no_click_row  = first person on a link, but the visitor's click row does not exist (older traffic, before click tracking)
+            const rec = await one(
+                `WITH f AS (SELECT MIN(created_at) AS t FROM track_events WHERE project_id = $1),
+                      j AS (SELECT j.*, ROW_NUMBER() OVER (PARTITION BY j.invite_link_id ORDER BY j.created_at, j.id) AS rn,
+                                   EXISTS (SELECT 1 FROM track_events e WHERE e.project_id = $1 AND e.kind = 'click' AND e.visitor_id = j.visitor_id) AS has_click
+                            FROM join_events j WHERE j.project_id = $1)
+                 SELECT COUNT(*) AS total,
+                        COUNT(*) FILTER (WHERE invite_link_id IS NOT NULL AND rn > 1) AS shared_link,
+                        COUNT(*) FILTER (WHERE NOT (invite_link_id IS NOT NULL AND rn > 1) AND has_click) AS click_matched,
+                        COUNT(*) FILTER (WHERE NOT (invite_link_id IS NOT NULL AND rn > 1) AND NOT has_click) AS no_click_row,
+                        COUNT(*) FILTER (WHERE NOT (invite_link_id IS NOT NULL AND rn > 1) AND NOT has_click AND (f.t IS NULL OR j.created_at < f.t)) AS before_tracking,
+                        COUNT(DISTINCT j.invite_link_id) FILTER (WHERE j.invite_link_id IS NOT NULL) AS links_used
+                 FROM j CROSS JOIN f`, [projectId]);
 
             const breakdownRows = {};
             for (const key of Object.keys(BREAKDOWN_DIMS)) {
@@ -699,7 +738,7 @@ function createPgStore(getPool) {
             }
 
             const recent = await this.getHistory(projectId, 25);
-            return shapeAnalytics({ tz, ev, jr, clk, other, breakdownRows, recent });
+            return shapeAnalytics({ tz, ev, jr, clk, other, rec, breakdownRows, recent });
         },
 
         // Account-level overview for "Your Landing Pages". Everything is scoped to ONE owner.
@@ -707,12 +746,14 @@ function createPgStore(getPool) {
             const D = `(date_trunc('day', NOW() AT TIME ZONE $2::text) AT TIME ZONE $2::text)`;
             const pages = (await q(
                 `SELECT p.public_id,
-                        (SELECT COUNT(*) FROM join_events j WHERE j.project_id = p.id) AS joins,
-                        (SELECT COUNT(*) FROM join_events j WHERE j.project_id = p.id AND j.created_at >= ${D}) AS joins_today,
-                        (SELECT COUNT(*) FROM track_events e WHERE e.project_id = p.id AND e.kind = 'click') AS clicks,
-                        (SELECT COUNT(DISTINCT e.visitor_id) FROM track_events e WHERE e.project_id = p.id) AS visitors,
-                        (SELECT MAX(j.created_at) FROM join_events j WHERE j.project_id = p.id) AS last_join
-                 FROM projects p WHERE p.owner_telegram_id = $1`, [ownerId, tz])).rows;
+                        COALESCE(j.joins, 0) AS joins, COALESCE(j.joins_today, 0) AS joins_today, j.last_join,
+                        COALESCE(t.clicks, 0) AS clicks, COALESCE(t.visitors, 0) AS visitors
+                 FROM projects p
+                 LEFT JOIN (SELECT project_id, COUNT(*) AS joins, COUNT(*) FILTER (WHERE created_at >= ${D}) AS joins_today, MAX(created_at) AS last_join
+                            FROM join_events WHERE project_id IN (SELECT id FROM projects WHERE owner_telegram_id = $1) GROUP BY project_id) j ON j.project_id = p.id
+                 LEFT JOIN (SELECT project_id, COUNT(*) FILTER (WHERE kind = 'click') AS clicks, COUNT(DISTINCT visitor_id) AS visitors
+                            FROM track_events WHERE project_id IN (SELECT id FROM projects WHERE owner_telegram_id = $1) GROUP BY project_id) t ON t.project_id = p.id
+                 WHERE p.owner_telegram_id = $1`, [ownerId, tz])).rows;
             const series = (await q(
                 `SELECT to_char(d::date, 'YYYY-MM-DD') AS day, COUNT(j.id) AS joins
                  FROM generate_series(((NOW() AT TIME ZONE $2::text)::date - ($3::int - 1))::timestamp, (NOW() AT TIME ZONE $2::text)::date::timestamp, INTERVAL '1 day') d
@@ -818,10 +859,10 @@ function createPgStore(getPool) {
                         COALESCE(SUM(join_requests),0) AS join_requests, COALESCE(SUM(capi_success),0) AS capi_success,
                         COALESCE(SUM(capi_failed),0) AS capi_failed, COALESCE(SUM(blocked),0) AS blocked,
                         COALESCE(SUM(unattributed_join_requests),0) AS unattributed_join_requests
-                 FROM project_stats_daily WHERE project_id = $1 AND day >= CURRENT_DATE - ($2::int - 1)`, [projectId, days]);
+                 FROM project_stats_daily WHERE project_id = $1 AND day >= (NOW() AT TIME ZONE $3::text)::date - ($2::int - 1)`, [projectId, days, ANALYTICS_TZ]);
             const blocked = (await q(
-                `SELECT reason, SUM(count) AS count FROM blocked_daily WHERE project_id = $1 AND day >= CURRENT_DATE - ($2::int - 1)
-                 GROUP BY reason ORDER BY SUM(count) DESC`, [projectId, days])).rows;
+                `SELECT reason, SUM(count) AS count FROM blocked_daily WHERE project_id = $1 AND day >= (NOW() AT TIME ZONE $3::text)::date - ($2::int - 1)
+                 GROUP BY reason ORDER BY SUM(count) DESC`, [projectId, days, ANALYTICS_TZ])).rows;
             const attribution = (await q(
                 `SELECT COALESCE(NULLIF(attribution->>'campaign_id',''),'(unknown)') AS campaign_id,
                         COALESCE(attribution->>'campaign_name','') AS campaign_name,
@@ -1021,15 +1062,15 @@ function mount(app, ctx) {
             return deny('too_fast', 429, 'One moment please...');
         }
 
-        await store.recordEvent(project.id, v.id, 'click');      // a real JOIN NOW click (bots / blocked attempts never get here)
-        await store.bump(project.id, 'link_requests');
-
         // One invite link per visitor session
         const existing = await store.getLinkByVisitor(v.id);
-        if (existing) {
-            if (new Date(existing.expires_at) > new Date()) return res.json({ ok: true, link: existing.link });
+        if (existing && new Date(existing.expires_at) <= new Date()) {
+            // Expired: NOT a click. The page retries automatically with a fresh session, and THAT request is the one tap that gets counted.
             return res.status(410).json({ ok: false, code: 'expired', error: 'This link expired. Please try again.' });
         }
+        await store.recordEvent(project.id, v.id, 'click');      // a real JOIN NOW click (bots / blocked attempts never get here)
+        await store.bump(project.id, 'link_requests');
+        if (existing) return res.json({ ok: true, link: existing.link });
 
         const botToken = secure.decrypt(project.bot_token_enc);
         const expireUnix = Math.floor(Date.now() / 1000) + LINK_TTL_MIN * 60;
@@ -1178,7 +1219,7 @@ function mount(app, ctx) {
 
     // ----- owner API -----
     app.get('/api/projects/config', auth, (req, res) => {
-        res.json({ ok: true, encryptionReady: secure.isEncryptionReady(), turnstileAvailable: turnstileReady, maxProjects: MAX_PROJECTS_PER_USER, baseUrl: pageBase });
+        res.json({ ok: true, encryptionReady: secure.isEncryptionReady(), turnstileAvailable: turnstileReady, maxProjects: null, baseUrl: pageBase });
     });
 
     app.post('/api/projects/verify-channel', auth, handle(async (req, res) => {
@@ -1200,9 +1241,6 @@ function mount(app, ctx) {
         const v = validateProjectInput(req.body, false, ctx.findTemplate);
         if (ctx.ensureUser) await ctx.ensureUser(req.tgUser);   // the owner must exist in the users table
         const ownerId = req.tgUser.id;
-        if (await store.countOwned(ownerId) >= MAX_PROJECTS_PER_USER) {
-            throw new UserError(`You can create up to ${MAX_PROJECTS_PER_USER} projects.`, null, 400);
-        }
         const botIdFromToken = v.botToken.split(':')[0];
         if (ctx.mainBotId && String(ctx.mainBotId) === botIdFromToken) {
             bad('botToken', 'This is the Venom Landing Page Bot main bot. Every project must use its own separate bot from @BotFather.');
@@ -1261,8 +1299,11 @@ function mount(app, ctx) {
 
     app.get('/api/projects', auth, handle(async (req, res) => {
         needReady();
-        const rows = await store.listOwned(req.tgUser.id);
-        res.json({ ok: true, projects: rows.map(serialize) });
+        const page = parsePage(req.query);
+        const rows = await store.listOwned(req.tgUser.id, page);
+        const resp = { ok: true, projects: rows.map(serialize) };
+        if (page) { resp.total = await store.countOwned(req.tgUser.id); resp.limit = page.limit; resp.offset = page.offset; }
+        res.json(resp);
     }));
 
     app.get('/api/projects/:id', auth, handle(async (req, res) => {
@@ -1398,7 +1439,7 @@ function mount(app, ctx) {
     app.get('/api/landing-pages', auth, handle(async (req, res) => {
         needReady();
         const uid = req.tgUser.id;
-        const rows = await store.listOwned(uid);
+        const rows = await store.listOwned(uid);     // overview totals must cover every page, so this stays unpaged
         const ov = await store.getOverview(uid, ANALYTICS_TZ, 14);
         const byId = new Map(ov.pages.map(r => [r.public_id, r]));
         const pages = rows.map(r => {
@@ -1712,4 +1753,4 @@ function setup(app, deps) {
     };
 }
 
-module.exports = { parseRange, shapeRange, validDay, mapHistory, classifySource, shapeAnalytics, setup, mount, normalizeAttribution, isBotUa, validateProjectInput, clientIp, createPgStore, buildTrackingUrl, pct, sniffImage };
+module.exports = { parseRange, shapeRange, validDay, mapHistory, classifySource, shapeAnalytics, setup, mount, normalizeAttribution, isBotUa, validateProjectInput, clientIp, createPgStore, buildTrackingUrl, pct, sniffImage, parsePage };

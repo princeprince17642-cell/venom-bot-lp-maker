@@ -54,6 +54,7 @@ function go(link){
  window.location.assign(link);
 }
 async function join(retried){
+ retried=retried||0;
  if(PREVIEW){say('Preview mode: tracking is off and no Telegram link is created.');return}
  if(busy&&!retried)return;
  setBusy(true);
@@ -62,13 +63,13 @@ async function join(retried){
   var r=await post('/api/invite/'+PID,body({turnstile:window.__ts||''}));
   var d={};try{d=await r.json()}catch(e){}
   if(r.ok&&d.ok&&d.link){go(d.link);setTimeout(function(){setBusy(false)},2500);return}
-  if(!retried&&d.code==='too_fast'){await sleep(1500);return join(true)}
-  if(!retried&&d.code==='expired'){A.sid=rnd();save();await sleep(1200);return join(true)}
+  if(retried<3&&d.code==='too_fast'){await sleep(1500);return join(retried+1)}
+  if(retried<3&&d.code==='expired'){A.sid=rnd();save();await sleep(1200);return join(retried+1)}
   say(d.error||'Something went wrong. Please try again.');
  }catch(e){say('Network problem. Please check your connection and try again.')}
  setBusy(false);
 }
-btns.forEach(function(b){b.addEventListener('click',function(){join(false)})});
+btns.forEach(function(b){b.addEventListener('click',function(){join(0)})});
 window.__tsDone=function(t){window.__ts=t};
 })();`;
 

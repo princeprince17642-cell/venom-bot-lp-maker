@@ -451,10 +451,18 @@
 
     h += '<div class="gp-card"><div class="gp-h">RATES</div>' +
       rateRow('Conversion Rate', r.conversionRate, 'Join Requests &divide; Visitors &times; 100') +
-      rateRow('Join Request Rate', r.joinRequestRate, 'Join Requests &divide; JOIN NOW Clicks &times; 100') +
+      rateRow('Join Request Rate', r.joinRequestRate, 'Join Requests &divide; people who clicked JOIN NOW &times; 100 (can pass 100% if several people join through one link)') +
+      rateRow('Clickers Who Requested', r.clickerJoinRate, 'People who clicked and sent a Join Request &divide; people who clicked &times; 100') +
       rateRow('Left Rate', r.leftRate, 'Clicked but Left &divide; Eligible JOIN NOW Clicks &times; 100 (eligible: ' + num(t.eligibleClicks) + ')') +
       '<div class="gp-sub" style="margin:10px 0 0">&mdash; means no data yet (the divisor is zero). Day boundary: ' + esc(a.timezone) + '.</div></div>';
 
+    if (a.joinSources && a.joinSources.total) {
+      var js = a.joinSources;
+      h += '<div class="gp-card"><div class="gp-h">WHERE JOIN REQUESTS CAME FROM</div><div class="gp-sub" style="margin:0">' + num(js.total) + ' Join Requests, each counted once per person: ' +
+        '<b>' + num(js.fromClickedVisitors) + '</b> from a visitor with a recorded JOIN NOW click' +
+        (js.viaSharedLink ? ', <b>' + num(js.viaSharedLink) + '</b> from someone using an invite link another visitor had already opened (shared / forwarded link)' : '') +
+        (js.noClickRecord ? ', <b>' + num(js.noClickRecord) + '</b> with no click record' + (js.beforeClickTracking ? ' (' + num(js.beforeClickTracking) + ' of them from before click tracking existed)' : '') : '') + '.</div></div>';
+    }
     h += '<div class="gp-card"><div class="gp-h">FUNNEL</div>' + a.funnel.map(function (f, i) {
       return '<div class="gp-code" style="margin-top:' + (i ? 6 : 0) + 'px"><b>' + esc(f.label) + ':</b> ' + (f.value === null ? 'Unavailable' : num(f.value)) + (f.note && f.value === null ? '<br><small style="color:#7f8cab">' + esc(f.note) + '</small>' : '') + '</div>';
     }).join('') + '<div class="gp-sub" style="margin:10px 0 0">Meta (CAPI) delivery of Join Requests: sent <b>' + a.capi.sent + '</b> &middot; will retry <b>' + (a.capi.pendingRetry + a.capi.pending) + '</b> &middot; failed <b>' + a.capi.failed + '</b> &middot; not from a Meta ad (not sent) <b>' + (a.capi.skipped || 0) + '</b>' +

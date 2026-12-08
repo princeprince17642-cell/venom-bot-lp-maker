@@ -92,3 +92,20 @@ its thumbnails (19 at once, ~140 running animations). Now:
   (`server.js`, `landing-templates.js` (new `thumb` option), `index.html`, `projects-ui.js`);
 - the single big Live Preview, the full-screen preview and published pages keep all animations.
 Measured with 4x/6x CPU throttle: dashboard 20 fps -> 60 fps.
+
+
+## v1.2 - unlimited landing pages + analytics accuracy
+
+**Issue 1 - project limit removed** (`projects.js`)
+- Removed `MAX_PROJECTS_PER_USER = 20` and its check in `POST /api/projects`; `/api/projects/config` now returns `maxProjects: null`.
+- `GET /api/projects` accepts optional `?limit=&offset=` (returns `total`); without them it returns everything, so the existing UI is unchanged.
+- `listOwned` / `getOverview` rewritten as grouped queries (no per-page correlated sub-selects) so hundreds or thousands of pages load quickly.
+
+**Issue 2 - analytics** (`projects.js`, `landing-page.js`, `projects-ui.js`)
+- An expired-link attempt was counted as a JOIN NOW click and then counted again by the page's automatic retry. Now only the accepted tap counts.
+- Page retry logic allows up to 3 automatic retries (previously a retry after a session refresh could stop at "One moment please...").
+- Daily counters and the 30-day stats now use the same day boundary as the dashboard (`ANALYTICS_TIMEZONE`) instead of the database server's `CURRENT_DATE`.
+- "Your Landing Pages" join totals now come from `join_events` (the real rows), not from the daily counter.
+- New dashboard data: `joinSources` (every Join Request explained: from a visitor with a recorded click / via a link another visitor already opened / no click record), `joinedClickers`, and `clickerJoinRate` (people-based, never above 100%). `joinRequestRate` is kept and now says it can pass 100%.
+- No schema change. Telegram webhook, idempotency, Meta CAPI and attribution logic are untouched.
+- Tests: `npm run test:e2e` (needs a THROWAWAY PostgreSQL in DATABASE_URL). Last run: `test/LAST_TEST_RUN.txt`.
