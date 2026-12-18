@@ -17,7 +17,7 @@ const LANDING_TEMPLATES = CLASSIC_TEMPLATES.concat(EXTRA_TEMPLATES.map(t => ({ k
 const BRAND_TEXT = 'ads setup by VENOM';
 const POWERED_TEXT = 'POWERED BY GDX STORE';
 // Small promo badge shown directly above the GDX line. Exact text (Unicode mathematical bold letters) and exact link.
-const VDE_TEXT = '𝐀𝐃𝐒 𝐌𝐀𝐍𝐀𝐆𝐄𝐃 𝐁𝐘 " 𝐕𝐃𝐄 𝐀𝐃𝐒"';
+const VDE_TEXT = '𝐅𝐎𝐑 𝐀𝐃𝐒 𝐒𝐄𝐓𝐔𝐏- [𝐕𝐃𝐄 𝐀𝐃𝐒]';
 const VDE_URL = 'https://t.me/+omBgv6JWQt44YzE9';
 const VDE_NOTE = 'click to contact';
 

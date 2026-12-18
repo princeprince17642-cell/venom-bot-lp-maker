@@ -72,7 +72,7 @@ No database migration and no new environment variable. No existing table or row 
 ## VDE ADS badge (final)
 `landing-templates.js` (shared renderer, so preview / live page / downloaded HTML all match, all 19 designs):
 the "ads setup by VENOM" line is removed. The branding block is now, top to bottom:
-1. glowing badge `𝐀𝐃𝐒 𝐌𝐀𝐍𝐀𝐆𝐄𝐃 𝐁𝐘 " 𝐕𝐃𝐄 𝐀𝐃𝐒"` -> https://t.me/+omBgv6JWQt44YzE9 (new tab, `rel="noopener noreferrer"`), 20% larger than the first version (font 11px -> 13.2px, padding 7x16 -> 8.4x19.2)
+1. glowing badge `𝐅𝐎𝐑 𝐀𝐃𝐒 𝐒𝐄𝐓𝐔𝐏- [𝐕𝐃𝐄 𝐀𝐃𝐒]` -> https://t.me/+omBgv6JWQt44YzE9 (new tab, `rel="noopener noreferrer"`), 20% larger than the first version (font 11px -> 13.2px, padding 7x16 -> 8.4x19.2)
 2. small lowercase caption `click to contact`
 3. `POWERED BY GDX STORE` (unchanged)
 Tests: `node test/backend.test.js`, `python3 test/vde_test.py <dir with rendered .html files>`.
